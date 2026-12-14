@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kali-forge"
+version = "1.0.0"
+description = "A real-desktop PyQt5 toolkit for Kali Linux: built-in analyzers plus wrappers for nmap, whois, theHarvester, gobuster, nikto, sqlmap, hydra, hashcat, wpscan and more."
+readme = "README-KALI-FORGE.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+dependencies = ["PyQt5>=5.15"]
+
+[project.scripts]
+kali-forge = "kaligui.app:main"
+
+[tool.setuptools.packages.find]
+include = ["kaligui*"]
+
+[tool.setuptools.package-data]
+kaligui = ["*.py"]

@@ -474,6 +474,11 @@ DRAWERS: Dict[str, callable] = {
 }
 
 
+def register_drawers(mapping: Dict[str, callable]) -> None:
+    """Register additional icon drawers (used by companion apps like Prime)."""
+    DRAWERS.update(mapping)
+
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------

@@ -8,6 +8,7 @@ from typing import List, Optional
 from PyQt5.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout
 
 from ..core import catalog
+from ..theme import Palette
 from ..ui.widgets import (
     Card, checkbox_grid, form_grid, make_checkbox, make_combo, make_input,
     make_label, make_spin,
@@ -51,6 +52,9 @@ class NmapPage(ExternalToolPage):
         ("Aggressive (-A)", ["-A"]),
     ]
 
+    page_icon = "nmap"
+    page_accent = Palette.RED
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "nmap",
@@ -62,7 +66,7 @@ class NmapPage(ExternalToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Target & scan type", "Choose the target, the scan technique and any port range or NSE scripts.")
+        card = Card("Target & scan type", "Choose the target, the scan technique and any port range or NSE scripts.", "nmap", Palette.RED)
         grid = form_grid()
 
         self.target_input = make_input("scanme.nmap.org, 192.168.1.0/24 or 10.0.0.5")
@@ -177,6 +181,9 @@ class WhoisPage(ExternalToolPage):
     binary = ("whois",)
     install_hint = "sudo apt update && sudo apt install -y whois"
 
+    page_icon = "whois"
+    page_accent = Palette.BLUE
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "whois",
@@ -188,7 +195,7 @@ class WhoisPage(ExternalToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Lookup", "Enter a domain (example.com) or an IP address (8.8.8.8).")
+        card = Card("Lookup", "Enter a domain (example.com) or an IP address (8.8.8.8).", "whois", Palette.BLUE)
         grid = form_grid()
 
         self.target_input = make_input("example.com or 8.8.8.8")
@@ -245,6 +252,9 @@ class TheHarvesterPage(ExternalToolPage):
     SOURCES = ["all", "bing", "crtsh", "dnsdumpster", "duckduckgo", "hackertarget",
                "otx", "rapiddns", "urlscan", "yahoo", "baidu"]
 
+    page_icon = "theharvester"
+    page_accent = Palette.MAGENTA
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "theharvester",
@@ -256,7 +266,7 @@ class TheHarvesterPage(ExternalToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Collection", "Some sources need API keys — 'crtsh' and 'duckduckgo' work without any.")
+        card = Card("Collection", "Some sources need API keys — 'crtsh' and 'duckduckgo' work without any.", "theharvester", Palette.MAGENTA)
         grid = form_grid()
 
         self.domain_input = make_input("example.com")
@@ -320,6 +330,9 @@ class GobusterPage(ExternalToolPage):
         "/usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt",
     ]
 
+    page_icon = "gobuster"
+    page_accent = Palette.AMBER
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "gobuster",
@@ -331,7 +344,7 @@ class GobusterPage(ExternalToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Target", "Use a full URL for 'dir'/'fuzz' modes, and a bare domain for 'dns' mode.")
+        card = Card("Target", "Use a full URL for 'dir'/'fuzz' modes, and a bare domain for 'dns' mode.", "gobuster", Palette.AMBER)
         grid = form_grid()
 
         self.mode_combo = make_combo(["dir — directories & files", "dns — subdomains", "fuzz — FUZZ replacement", "vhost — virtual hosts"])
@@ -447,6 +460,9 @@ class NiktoPage(ExternalToolPage):
     binary = ("nikto",)
     install_hint = "sudo apt update && sudo apt install -y nikto"
 
+    page_icon = "nikto"
+    page_accent = Palette.GREEN
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "nikto",
@@ -458,7 +474,7 @@ class NiktoPage(ExternalToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Target", "Point Nikto at a host or full URL. Scans can take several minutes.")
+        card = Card("Target", "Point Nikto at a host or full URL. Scans can take several minutes.", "nikto", Palette.GREEN)
         grid = form_grid()
 
         self.host_input = make_input("https://example.com or example.com")
@@ -530,6 +546,9 @@ class SqlmapPage(ExternalToolPage):
     binary = ("sqlmap",)
     install_hint = "sudo apt update && sudo apt install -y sqlmap"
 
+    page_icon = "sqlmap"
+    page_accent = Palette.CYAN
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "sqlmap",
@@ -541,7 +560,7 @@ class SqlmapPage(ExternalToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Target URL", "SQLMap sends active payloads. Prefer --batch and low level/risk on first passes.")
+        card = Card("Target URL", "SQLMap sends active payloads. Prefer --batch and low level/risk on first passes.", "sqlmap", Palette.CYAN)
         grid = form_grid()
 
         self.url_input = make_input("http://testphp.vulnweb.com/artists.php?artist=1")
@@ -642,6 +661,9 @@ class HydraPage(ExternalToolPage):
     SERVICES = ["ssh", "ftp", "rdp", "smb", "mysql", "vnc", "telnet", "smtp", "pop3", "imap",
                 "http-get", "http-post-form"]
 
+    page_icon = "hydra"
+    page_accent = Palette.PURPLE
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "hydra",
@@ -653,7 +675,7 @@ class HydraPage(ExternalToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Target & service", "Hydra needs either a username or a username list, plus a password or password list.")
+        card = Card("Target & service", "Hydra needs either a username or a username list, plus a password or password list.", "hydra", Palette.PURPLE)
         grid = form_grid()
 
         self.target_input = make_input("192.168.1.50")
@@ -786,6 +808,9 @@ class HashcatPage(ExternalToolPage):
         ("6 — Hybrid wordlist + mask", "6"),
     ]
 
+    page_icon = "hashcat"
+    page_accent = Palette.ACCENT
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "hashcat",
@@ -797,7 +822,7 @@ class HashcatPage(ExternalToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Hash & mode", "Paste a single hash here, or supply a hash file path. Hashcat typically needs root for device access.")
+        card = Card("Hash & mode", "Paste a single hash here, or supply a hash file path. Hashcat typically needs root for device access.", "hashcat", Palette.ACCENT)
         grid = form_grid()
 
         self.hash_input = make_input("e.g. 5d41402abc4b2a76b9719d911017c592")
@@ -899,6 +924,9 @@ class WpscanPage(ExternalToolPage):
         ("None", ""),
     ]
 
+    page_icon = "wpscan"
+    page_accent = Palette.BLUE
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "wpscan",
@@ -910,7 +938,7 @@ class WpscanPage(ExternalToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Target site", "WPScan benefits from a free API token for vulnerability data — paste one if you have it.")
+        card = Card("Target site", "WPScan benefits from a free API token for vulnerability data — paste one if you have it.", "wpscan", Palette.BLUE)
         grid = form_grid()
 
         self.url_input = make_input("https://example.com")

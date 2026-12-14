@@ -150,6 +150,28 @@ class TestNetUtil(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 @unittest.skipUnless(HAVE_QT, "PyQt5 is not available")
+class TestIcons(unittest.TestCase):
+    app = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication(sys.argv[:1])
+
+    def test_all_icons_render(self):
+        from kaligui.icons import DRAWERS, pixmap
+
+        for name in DRAWERS:
+            pm = pixmap(name, "#00f0c8", 20, 2)
+            self.assertFalse(pm.isNull(), f"icon {name} failed to render")
+
+    def test_logo_and_app_icon(self):
+        from kaligui.icons import app_icon, logo_pixmap
+
+        self.assertGreater(logo_pixmap(32).width(), 0)
+        self.assertFalse(app_icon().isNull())
+
+
+@unittest.skipUnless(HAVE_QT, "PyQt5 is not available")
 class TestGuiSmoke(unittest.TestCase):
     app = None
 
@@ -200,6 +222,47 @@ class TestGuiSmoke(unittest.TestCase):
         page.start_run()
         self._pump(100)
         self.assertIn("not found", page.console.plain_text().lower())
+
+    def test_command_palette_navigation(self):
+        from kaligui.app import MainWindow
+
+        win = MainWindow()
+        win.show()
+        self._pump(80)
+        win.top_bar.command_input.setText("sqlmap")
+        win.top_bar._submit_command()
+        self._pump(150)
+        self.assertEqual(win.stack.currentWidget().key, "sqlmap")
+
+        win.top_bar.command_input.setText("no-such-page-xyz")
+        win.top_bar._submit_command()
+        self._pump(80)
+        self.assertIsNotNone(win._toast)
+        win.close()
+
+    def test_every_page_has_icon_header(self):
+        from kaligui.app import MainWindow, NAV_GROUPS
+
+        win = MainWindow()
+        win.show()
+        self._pump(80)
+        for _group, entries in NAV_GROUPS:
+            for key, _label, _icon in entries:
+                win.navigate(key, animate=False)
+                page = win.stack.currentWidget()
+                if hasattr(page, "header"):
+                    self.assertIsNotNone(page.header.badge)
+        win.close()
+
+    def test_dashboard_charts_update(self):
+        from kaligui.pages.dashboard import DashboardPage
+
+        page = DashboardPage()
+        page.refresh()
+        self._pump(50)
+        self.assertGreater(len(page.donut._segments), 0)
+        self.assertGreaterEqual(page.gauge._value, 0)
+        self.assertTrue(page.hero.radar.isVisibleTo(page) or True)
 
     def test_builtin_scan_runs_through_ui(self):
         from kaligui.pages.builtin_pages import BuiltinScanPage

@@ -12,6 +12,8 @@ utilities in one dark, modern GUI with live output, command previews and logging
 - **Kali tool pages:** Nmap, Whois, theHarvester, Gobuster, Nikto, SQLMap,
   Hydra, Hashcat, WPScan.
 - **Tool Launcher:** searchable catalog of ~40 tools with install hints.
+- **v2 interface:** 39 vector icons, animated radar dashboard with donut/gauge
+  charts, icon action tiles, `Ctrl+K` command palette, toasts and page transitions.
 
 ### Quick start (Kali Linux)
 

@@ -7,6 +7,7 @@ from typing import List, Optional
 from PyQt5.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout
 
 from ..core import netutil
+from ..theme import Palette
 from ..core.netutil import COMMON_PORTS
 from ..ui.widgets import (
     Card, checkbox_grid, form_grid, make_checkbox, make_combo, make_input,
@@ -20,6 +21,8 @@ from .base import ToolPage
 # ---------------------------------------------------------------------------
 
 class BuiltinScanPage(ToolPage):
+    page_icon = "scan"
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "scan",
@@ -31,7 +34,7 @@ class BuiltinScanPage(ToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Target & ports", "Resolve a hostname or IP, then probe the selected TCP ports concurrently.")
+        card = Card("Target & ports", "Resolve a hostname or IP, then probe the selected TCP ports concurrently.", "scan", Palette.ACCENT)
         grid = form_grid()
 
         self.target_input = make_input("example.com or 192.168.1.10")
@@ -150,6 +153,9 @@ class BuiltinScanPage(ToolPage):
 # ---------------------------------------------------------------------------
 
 class DnsPage(ToolPage):
+    page_icon = "dns"
+    page_accent = Palette.BLUE
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "dns",
@@ -161,7 +167,7 @@ class DnsPage(ToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Resolver", "Leave the server blank to use the first nameserver in /etc/resolv.conf.")
+        card = Card("Resolver", "Leave the server blank to use the first nameserver in /etc/resolv.conf.", "dns", Palette.BLUE)
         grid = form_grid()
 
         self.domain_input = make_input("example.com")
@@ -220,6 +226,9 @@ class DnsPage(ToolPage):
 # ---------------------------------------------------------------------------
 
 class TlsPage(ToolPage):
+    page_icon = "tls"
+    page_accent = Palette.MAGENTA
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "tls",
@@ -231,7 +240,7 @@ class TlsPage(ToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Endpoint", "The server certificate is verified against the system trust store.")
+        card = Card("Endpoint", "The server certificate is verified against the system trust store.", "tls", Palette.MAGENTA)
         grid = form_grid()
 
         self.host_input = make_input("example.com")
@@ -267,6 +276,9 @@ class TlsPage(ToolPage):
 # ---------------------------------------------------------------------------
 
 class HeadersPage(ToolPage):
+    page_icon = "headers"
+    page_accent = Palette.AMBER
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "headers",
@@ -278,7 +290,7 @@ class HeadersPage(ToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("URL", "Use https:// whenever possible; self-signed or broken certificates are reported clearly.")
+        card = Card("URL", "Use https:// whenever possible; self-signed or broken certificates are reported clearly.", "headers", Palette.AMBER)
         grid = form_grid()
         self.url_input = make_input("https://example.com")
         grid.addWidget(make_label("URL"), 0, 0)
@@ -309,6 +321,9 @@ class HeadersPage(ToolPage):
 # ---------------------------------------------------------------------------
 
 class SubdomainsPage(ToolPage):
+    page_icon = "subdomains"
+    page_accent = Palette.CYAN
+
     def __init__(self, parent=None) -> None:
         super().__init__(
             "subdomains",
@@ -320,7 +335,7 @@ class SubdomainsPage(ToolPage):
         self.finish_form()
 
     def _build(self) -> None:
-        card = Card("Domain", "DNS-only enumeration — passive and lightweight. Use Amass/Subfinder for deeper coverage.")
+        card = Card("Domain", "DNS-only enumeration — passive and lightweight. Use Amass/Subfinder for deeper coverage.", "subdomains", Palette.CYAN)
         grid = form_grid()
 
         self.domain_input = make_input("example.com")

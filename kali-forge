@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Convenience launcher for Kali Forge.
+
+Usage:
+    ./kali-forge            # start the GUI
+    ./kali-forge --page nmap
+"""
+
+import os
+import sys
+
+# Allow running straight from the repository checkout.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+try:
+    from kaligui.app import main
+except ImportError as exc:  # pragma: no cover - friendly dependency message
+    sys.stderr.write(
+        "\nKali Forge could not start because a dependency is missing:\n"
+        f"  {exc}\n\n"
+        "Install PyQt5 on Kali Linux with:\n"
+        "  sudo apt update && sudo apt install -y python3-pyqt5\n\n"
+        "or with pip:\n"
+        "  pip install PyQt5\n\n"
+    )
+    raise SystemExit(1)
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,241 @@
+"""Lightweight, dependency-tolerant tests for Kali Forge.
+
+Run with:
+    python3 tests/test_kaligui.py
+or:
+    python3 -m pytest tests/test_kaligui.py
+
+Tests that need Qt are skipped automatically when PyQt5 is unavailable.
+Set ``KALI_FORGE_HEADLESS=1`` (or run without a display) to force the
+offscreen Qt platform plugin.
+"""
+
+from __future__ import annotations
+
+import os
+import socket
+import sys
+import threading
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+# Use the offscreen platform when no display is attached.
+if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+try:
+    from PyQt5.QtWidgets import QApplication  # noqa: F401
+
+    HAVE_QT = True
+except Exception:  # noqa: BLE001 - PyQt5 missing or cannot load libGL
+    HAVE_QT = False
+
+
+# ---------------------------------------------------------------------------
+# Pure-Python tests
+# ---------------------------------------------------------------------------
+
+class TestAnsiParser(unittest.TestCase):
+    def test_basic_colors(self):
+        from kaligui.core.runner import AnsiParser
+
+        parser = AnsiParser()
+        runs = parser.feed("\x1b[31mred\x1b[0m plain \x1b[1;32mgreen\x1b[0m")
+        self.assertTrue(any(text == "red" and style.get("fg") == "#ff5d73" for text, style in runs))
+        self.assertTrue(any(text == "green" and style.get("bold") for text, style in runs))
+        self.assertTrue(any("plain" in text for text, _ in runs))
+
+    def test_escape_split_across_chunks(self):
+        from kaligui.core.runner import AnsiParser
+
+        parser = AnsiParser()
+        runs = parser.feed("hi \x1b[3") + parser.feed("2mok\x1b[0m")
+        joined = "".join(text for text, _ in runs)
+        self.assertIn("ok", joined)
+        self.assertNotIn("\x1b", joined)
+
+    def test_256_color(self):
+        from kaligui.core.runner import xterm_256_to_hex
+
+        self.assertEqual(xterm_256_to_hex(196), "#ff0000")
+
+
+class TestNetUtil(unittest.TestCase):
+    def test_hash_text_sha256(self):
+        from kaligui.core import netutil
+
+        class Ctx:
+            def __init__(self):
+                self.lines = []
+
+            def emit(self, text=""):
+                self.lines.append(text)
+
+            def check_cancel(self):
+                pass
+
+        ctx = Ctx()
+        netutil.hash_text(ctx, "SHA-256", "hello")
+        self.assertIn(
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            "\n".join(ctx.lines),
+        )
+
+    def test_password_strength_flags_common(self):
+        from kaligui.core import netutil
+
+        class Ctx:
+            def __init__(self):
+                self.lines = []
+
+            def emit(self, text=""):
+                self.lines.append(text)
+
+            def check_cancel(self):
+                pass
+
+        ctx = Ctx()
+        netutil.password_strength(ctx, "password")
+        self.assertIn("CRITICAL", "\n".join(ctx.lines))
+
+        ctx = Ctx()
+        netutil.password_strength(ctx, "Xk9!mQ2#vL7@zR4$")
+        self.assertIn("EXCELLENT", "\n".join(ctx.lines))
+
+    def test_builtin_port_scanner_finds_listener(self):
+        from kaligui.core import netutil
+
+        server = socket.socket()
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(("127.0.0.1", 0))
+        server.listen(2)
+        port = server.getsockname()[1]
+
+        def accept():
+            server.settimeout(4)
+            try:
+                conn, _ = server.accept()
+                conn.sendall(b"BANNER-TEST\r\n")
+                conn.close()
+            except OSError:
+                pass
+
+        threading.Thread(target=accept, daemon=True).start()
+
+        class Ctx:
+            def __init__(self):
+                self.lines = []
+
+            def emit(self, text=""):
+                self.lines.append(text)
+
+            def check_cancel(self):
+                pass
+
+        ctx = Ctx()
+        try:
+            netutil.scan_ports(ctx, "127.0.0.1", [port], timeout=0.5, max_workers=4)
+        finally:
+            server.close()
+        joined = "\n".join(ctx.lines)
+        self.assertIn("OPEN", joined)
+        self.assertIn(str(port), joined)
+
+
+# ---------------------------------------------------------------------------
+# GUI tests (skipped without PyQt5)
+# ---------------------------------------------------------------------------
+
+@unittest.skipUnless(HAVE_QT, "PyQt5 is not available")
+class TestGuiSmoke(unittest.TestCase):
+    app = None
+
+    @classmethod
+    def setUpClass(cls):
+        from kaligui.theme import apply_theme
+
+        cls.app = QApplication.instance() or QApplication(sys.argv[:1])
+        apply_theme(cls.app)
+
+    def _pump(self, ms=150):
+        import time
+
+        end = time.time() + ms / 1000.0
+        while time.time() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+
+    def test_every_page_instantiates(self):
+        from kaligui.app import MainWindow, NAV_GROUPS
+
+        win = MainWindow()
+        win.show()
+        self._pump(100)
+        for _group, entries in NAV_GROUPS:
+            for key, _label, _icon in entries:
+                win.navigate(key)
+                self._pump(30)
+                self.assertIsNotNone(win.stack.currentWidget(), f"page {key} failed to load")
+        win.close()
+
+    def test_nmap_command_builder(self):
+        from kaligui.pages.external_pages import NmapPage
+
+        page = NmapPage()
+        page.target_input.setText("scanme.nmap.org")
+        page.ports_input.setText("22,80,443")
+        argv = page.build_argv()
+        self.assertEqual(argv[0], "nmap")
+        self.assertIn("scanme.nmap.org", argv)
+        self.assertIn("22,80,443", argv)
+
+    def test_launcher_validates_missing_binary(self):
+        from kaligui.pages.launcher import LauncherPage
+
+        page = LauncherPage()
+        page.command_input.setText("this-binary-does-not-exist-xyz")
+        page.start_run()
+        self._pump(100)
+        self.assertIn("not found", page.console.plain_text().lower())
+
+    def test_builtin_scan_runs_through_ui(self):
+        from kaligui.pages.builtin_pages import BuiltinScanPage
+
+        server = socket.socket()
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(("127.0.0.1", 0))
+        server.listen(2)
+        port = server.getsockname()[1]
+
+        def accept():
+            server.settimeout(4)
+            try:
+                conn, _ = server.accept()
+                conn.close()
+            except OSError:
+                pass
+
+        threading.Thread(target=accept, daemon=True).start()
+
+        page = BuiltinScanPage()
+        page.target_input.setText("127.0.0.1")
+        page.port_mode.setCurrentIndex(1)
+        page.custom_ports.setText(str(port))
+        try:
+            page.start_run()
+            import time
+
+            deadline = time.time() + 8
+            while page.is_running() and time.time() < deadline:
+                self._pump(50)
+            self._pump(200)
+        finally:
+            server.close()
+        self.assertIn(str(port), page.console.plain_text())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

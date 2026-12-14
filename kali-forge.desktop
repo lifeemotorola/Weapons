@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kali Forge
+GenericName=Security Toolkit
+Comment=Offensive security toolkit GUI for Kali Linux
+Exec=sh -c 'cd "$(dirname "%k")" 2>/dev/null; exec ./kali-forge %F'
+Icon=security-high
+Terminal=false
+Categories=Network;Security;System;
+Keywords=kali;security;nmap;pentest;osint;
+StartupWMClass=kali-forge

@@ -29,4 +29,33 @@ See [`README-KALI-FORGE.md`](README-KALI-FORGE.md) for full documentation,
 screenshots in [`docs/screenshots/`](docs/screenshots/), and tests in
 [`tests/test_kaligui.py`](tests/test_kaligui.py).
 
+
+## Kali Forge Prime — advanced security operations platform
+
+[`prime/`](prime/) is the next step beyond single-shot tools: an **engagement-centric**
+PyQt5 platform where every action is scope-gated.
+
+- **Engagement workspace** — authorized scope (hosts, wildcards, URLs, CIDR, exclusions)
+  and a mandatory authorization confirmation; every scan is checked against it.
+- **Auto-Recon Pipeline** — one run chains DNS → subdomain discovery → deep port scan →
+  TLS inspection → HTTP header analysis → exposed-path probing → automatic findings.
+- **Deep Scanner** — high-concurrency asyncio port scan with banner fingerprinting.
+- **Asset Inventory & Attack Surface Map** — hosts, ports, services, URLs, TLS and findings.
+- **Findings Triage** — severity/status board with automatic remediation recommendations.
+- **Connection Monitor**, **Crypto Lab** (JWT, hashes, encodings, XOR, entropy) and
+  **Report Studio** (client-ready HTML / Markdown / JSON reports).
+- **Prime visuals** — new vector glyphs, hexagon brand mark, animated score ring,
+  severity bars, sparklines and toasts.
+
+### Quick start (Prime)
+
+```bash
+./kali-forge-prime            # or: python3 -m prime
+./kali-forge-prime --page pipeline
+```
+
+See [`README-PRIME.md`](README-PRIME.md) for the workflow, scope model and code layout,
+screenshots in [`docs/screenshots/prime/`](docs/screenshots/prime/) and tests in
+[`tests/test_prime.py`](tests/test_prime.py).
+
 > Use only against systems you own or are explicitly authorized to test.

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kali-forge"
-version = "2.1.0"
-description = "A real-desktop PyQt5 toolkit for Kali Linux: built-in analyzers plus wrappers for nmap, whois, theHarvester, gobuster, nikto, sqlmap, hydra, hashcat, wpscan and more."
+version = "3.0.0"
+description = "Kali Forge (PyQt5 toolkit: built-in analyzers + wrappers for Kali tools) and Kali Forge Prime (engagement-centric security operations platform with scope-gated auto-recon pipeline, asset inventory, findings triage, crypto lab and report export)."
 readme = "README-KALI-FORGE.md"
 requires-python = ">=3.8"
 license = { text = "MIT" }
@@ -13,9 +13,10 @@ dependencies = ["PyQt5>=5.15"]
 
 [project.scripts]
 kali-forge = "kaligui.app:main"
+kali-forge-prime = "prime.app:main"
 
 [tool.setuptools.packages.find]
-include = ["kaligui*"]
+include = ["kaligui*", "prime*"]
 
 [tool.setuptools.package-data]
 kaligui = ["*.py"]

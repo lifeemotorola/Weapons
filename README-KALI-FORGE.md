@@ -1,7 +1,9 @@
 # Kali Forge — a real GUI toolkit for Kali Linux
 
 Kali Forge is a native desktop application (PyQt5) that brings common Kali Linux
-security utilities into one dark, modern graphical interface. It combines:
+security utilities into one dark, modern graphical interface. Version 2.0 adds a
+full vector icon system, an animated dashboard (live radar sweep, coverage donut,
+readiness gauge), a `Ctrl+K` command palette, icon action tiles and page transitions. It combines:
 
 - **Six built-in analyzers** that need nothing but the Python standard library —
   they work immediately, even on a fresh Kali install before any tools are added.
@@ -30,6 +32,7 @@ security utilities into one dark, modern graphical interface. It combines:
 | **Logging** | Each run is saved to `~/.kali-forge/logs/<timestamp>-<page>.log`; also export manually |
 | **Dependency awareness** | A status badge shows READY / NOT INSTALLED and the exact `sudo apt install` command when a tool is missing |
 | **Safety rails** | Input validation, argv-list execution (no shell interpolation), explicit "authorized use" notices |
+| **Polished UI** | 39 hand-drawn vector icons (no image assets), animated radar hero, donut/gauge/activity charts, icon tiles, toasts, fade transitions, `Ctrl+K` command palette, custom gradient logo + app icon |
 
 ### Built-in analyzers (no external dependencies)
 
@@ -144,8 +147,23 @@ sudo apt install -y wordlists seclists
 4. **Stop** cancels gracefully. **Copy / Save Log / Clear** act on the output.
 5. Every completed run is logged to `~/.kali-forge/logs/`.
 
-Keyboard shortcuts: `Ctrl+1…9` jump to the first nine pages, `Ctrl+K` focuses the
-launcher search.
+Keyboard shortcuts: `Ctrl+1…9` jump to the first nine pages, `Ctrl+K` (or `Ctrl+P`)
+focuses the **command palette** — type a page name or keyword (e.g. `hash`, `sqlmap`,
+`ports`, `certs`) and press Enter to jump straight there.
+
+---
+
+## Screenshots
+
+| Dashboard | Port scanner (live output) |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Port scanner](docs/screenshots/port-scanner.png) |
+
+| Nmap page | Tool launcher |
+|---|---|
+| ![Nmap](docs/screenshots/nmap.png) | ![Launcher](docs/screenshots/launcher.png) |
+
+More in [`docs/screenshots/`](docs/screenshots/): DNS lookup, HTTP headers, password lab.
 
 ---
 
@@ -155,17 +173,19 @@ launcher search.
 kaligui/
 ├── __init__.py
 ├── __main__.py            # python -m kaligui
-├── app.py                 # MainWindow, navigation, bootstrap
-├── theme.py               # palette, fonts, QSS, runtime glyphs
+├── app.py                 # MainWindow, command palette, transitions, bootstrap
+├── theme.py               # palette, fonts, QSS, runtime glyph assets
+├── icons.py               # programmatic vector icon engine (39 icons + logo)
 ├── core/
 │   ├── runner.py          # AnsiParser, ProcessRunner (QProcess), BuiltinRunner
 │   ├── netutil.py         # built-in analyzers (pure stdlib)
 │   └── catalog.py         # catalog of Kali tools + availability checks
 ├── ui/
-│   └── widgets.py         # Card, Badge, Console, CommandPreview, TopBar, Sidebar
+│   ├── widgets.py         # Card, Badge, Console, CommandPreview, TopBar, Sidebar, Toast
+│   └── charts.py          # RadarSweep, RadialGauge, DonutChart, ActivityBars, IconTile
 └── pages/
     ├── base.py            # ToolPage / ExternalToolPage shared chrome & runners
-    ├── dashboard.py       # overview + availability table
+    ├── dashboard.py       # animated hero, stats, donut/gauge charts, activity, catalog
     ├── builtin_pages.py   # 6 built-in analyzer pages
     ├── password_page.py   # hash + strength lab
     ├── external_pages.py  # Nmap, Whois, theHarvester, Gobuster, Nikto, SQLMap, Hydra, Hashcat, WPScan
@@ -179,6 +199,13 @@ tests/test_kaligui.py      # unit + GUI smoke tests
 
 ### Design notes
 
+- **Icons are vector code, not bitmaps.** `kaligui/icons.py` draws every glyph
+  on a 24×24 grid at 2× DPR with QPainter, so icons stay sharp at any scale and
+  re-tint per state (dim → accent when a navigation item is active). The app
+  window icon is generated the same way.
+- **Charts are custom-painted.** The radar sweep (conical gradient + animated
+  blips), coverage donut, readiness gauge and activity bars are lightweight
+  QWidget subclasses — no charting dependency.
 - **No shell interpolation.** External commands are executed with `QProcess`
   using an explicit argv list, and user-supplied "extra arguments" are split with
   `shlex`, so what you see in the preview is what runs — with no shell injection.

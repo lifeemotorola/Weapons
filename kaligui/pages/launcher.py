@@ -21,6 +21,9 @@ from .base import ExternalToolPage
 class LauncherPage(ExternalToolPage):
     """Launch any catalogued Kali tool (or a custom binary) with arguments."""
 
+    page_icon = "launcher"
+    page_accent = Palette.GREEN
+
     binary = ("sh",)  # availability handled manually; the launcher runs the chosen binary
     install_hint = ""
 
@@ -40,7 +43,7 @@ class LauncherPage(ExternalToolPage):
 
     def _build(self) -> None:
         # -- catalog card --
-        catalog_card = Card("Kali tool catalog", "Select a tool to fill in the launcher below. Double-click to launch it.")
+        catalog_card = Card("Kali tool catalog", "Select a tool to fill in the launcher below. Double-click to launch it.", "list", Palette.GREEN)
         self.search_input = make_input("Filter by name, category or description…")
         self.search_input.textChanged.connect(self.populate_table)
         catalog_card.body.addWidget(self.search_input)
@@ -65,7 +68,7 @@ class LauncherPage(ExternalToolPage):
         catalog_card.body.addWidget(self.table, 1)
 
         # -- launcher card --
-        launch_card = Card("Launch", "Pick a catalog tool or type any binary name directly. Arguments are passed through.")
+        launch_card = Card("Launch", "Pick a catalog tool or type any binary name directly. Arguments are passed through.", "play", Palette.ACCENT)
         self.selected_label = QLabel("No tool selected — type a command below.")
         self.selected_label.setObjectName("cardHint")
         launch_card.body.addWidget(self.selected_label)
@@ -99,16 +102,16 @@ class LauncherPage(ExternalToolPage):
 
         buttons = QHBoxLayout()
         buttons.setSpacing(10)
-        self.install_button = make_button("COPY INSTALL CMD", "ghostButton")
+        self.install_button = make_button("COPY INSTALL CMD", "ghostButton", "copy", Palette.TEXT_DIM, 14)
         self.install_button.clicked.connect(self._copy_install)
         self.install_button.setVisible(False)
         buttons.addWidget(self.install_button)
         buttons.addStretch(1)
-        self.run_button = make_button("▶  LAUNCH", "primaryButton")
-        self.run_button.setMinimumWidth(140)
+        self.run_button = make_button("LAUNCH", "primaryButton", "play", "#03131a", 14)
+        self.run_button.setMinimumWidth(150)
         self.run_button.clicked.connect(self.start_run)
         buttons.addWidget(self.run_button)
-        self.stop_button = make_button("■  STOP", "dangerButton")
+        self.stop_button = make_button("STOP", "dangerButton", "stop", Palette.RED, 13)
         self.stop_button.clicked.connect(self.stop_run)
         self.stop_button.setEnabled(False)
         buttons.addWidget(self.stop_button)

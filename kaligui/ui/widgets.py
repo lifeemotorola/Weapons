@@ -1,28 +1,27 @@
 """Reusable widget layer for Kali Forge.
 
 Provides the styled primitives every page is assembled from: cards, badges,
-the ANSI-aware console, the command preview, form helpers and the navigation
-chrome (top bar + sidebar).
+the ANSI-aware console, the command preview, form helpers, and the navigation
+chrome (top bar with command palette + sidebar with vector icons).
 """
 
 from __future__ import annotations
 
-import os
-import shutil
-import time
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Iterable, List, Optional, Sequence, Tuple
+import re
+from datetime import datetime
+from typing import Sequence, Tuple
 
-from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QSize
+from PyQt5.QtCore import QEvent, QPoint, QSize, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QColor, QFont, QTextCharFormat, QTextCursor
 from PyQt5.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QSpinBox,
-    QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFrame, QGraphicsDropShadowEffect, QGridLayout,
+    QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea,
+    QSizePolicy, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from ..core.runner import AnsiParser
+from ..icons import icon as icon_for
+from ..icons import pixmap
 from ..theme import Fonts, Palette
 
 
@@ -46,6 +45,14 @@ def hline() -> QFrame:
     return line
 
 
+def add_shadow(widget: QWidget, blur: int = 26, y: int = 8, alpha: int = 120) -> None:
+    effect = QGraphicsDropShadowEffect(widget)
+    effect.setBlurRadius(blur)
+    effect.setOffset(0, y)
+    effect.setColor(QColor(0, 0, 0, alpha))
+    widget.setGraphicsEffect(effect)
+
+
 # ---------------------------------------------------------------------------
 # Badges & headings
 # ---------------------------------------------------------------------------
@@ -67,17 +74,33 @@ class Badge(QLabel):
 
 
 class PageHeader(QWidget):
-    """Title + subtitle + status badge shown at the top of every page."""
+    """Icon chip + title + subtitle + status badge shown atop every page."""
 
-    def __init__(self, title: str, subtitle: str, parent=None) -> None:
+    def __init__(self, title: str, subtitle: str, icon_name: str = "dashboard",
+                 accent: str = Palette.ACCENT, parent=None) -> None:
         super().__init__(parent)
-        self.setObjectName("pageHeaderBox")
+        self._accent = accent
         outer = QHBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(14)
 
+        # icon chip
+        chip = QLabel()
+        chip.setFixedSize(46, 46)
+        c = QColor(accent)
+        chip.setStyleSheet(
+            "background: qlineargradient(x1:0, y1:0, x2:1, y2:1,"
+            f" stop:0 rgba({c.red()},{c.green()},{c.blue()},58),"
+            f" stop:1 rgba({c.red()},{c.green()},{c.blue()},14));"
+            f" border: 1px solid rgba({c.red()},{c.green()},{c.blue()},120);"
+            " border-radius: 13px;"
+        )
+        chip.setAlignment(Qt.AlignCenter)
+        chip.setPixmap(pixmap(icon_name, accent, 24, 2, 1.9))
+        outer.addWidget(chip, 0, Qt.AlignVCenter)
+
         text_col = QVBoxLayout()
-        text_col.setSpacing(3)
+        text_col.setSpacing(2)
         title_label = QLabel(title)
         title_label.setObjectName("pageHeader")
         subtitle_label = QLabel(subtitle)
@@ -105,9 +128,10 @@ class SectionLabel(QLabel):
 # ---------------------------------------------------------------------------
 
 class Card(QFrame):
-    """Rounded surface with an optional heading and hint."""
+    """Rounded gradient surface with an optional heading and hint."""
 
-    def __init__(self, title: str = "", hint: str = "", parent=None) -> None:
+    def __init__(self, title: str = "", hint: str = "", icon_name: str = "",
+                 accent: str = Palette.ACCENT, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("card")
         self._outer = QVBoxLayout(self)
@@ -117,6 +141,17 @@ class Card(QFrame):
         if title:
             header = QHBoxLayout()
             header.setSpacing(10)
+            if icon_name:
+                glyph = QLabel()
+                glyph.setFixedSize(28, 28)
+                c = QColor(accent)
+                glyph.setStyleSheet(
+                    f"background: rgba({c.red()},{c.green()},{c.blue()},30);"
+                    "border-radius: 8px;"
+                )
+                glyph.setAlignment(Qt.AlignCenter)
+                glyph.setPixmap(pixmap(icon_name, accent, 16, 2, 2.0))
+                header.addWidget(glyph)
             title_label = QLabel(title)
             title_label.setObjectName("cardTitle")
             header.addWidget(title_label)
@@ -133,8 +168,6 @@ class Card(QFrame):
         self._outer.addLayout(self.body)
 
     def add_header_widget(self, widget: QWidget) -> None:
-        """Place a widget on the right side of the card heading row."""
-        # The heading row is the first layout item when a title was given.
         first = self._outer.itemAt(0)
         if first is not None and first.layout() is not None:
             first.layout().addWidget(widget)
@@ -158,10 +191,8 @@ class Console(QPlainTextEdit):
         self.setMaximumBlockCount(self.MAX_BLOCKS)
         self.setFont(Fonts.mono_font(10))
         self._parser = AnsiParser()
-        self._plain: List[str] = []          # raw text for log export
+        self._plain = []
         self._pending_raw = ""
-
-    # -- output --------------------------------------------------------
 
     def write_output(self, text: str) -> None:
         """Append streamed text, interpreting ANSI escapes."""
@@ -209,8 +240,6 @@ class Console(QPlainTextEdit):
             line = "─" * 80
         self.write_output(f"\x1b[36m{line}\x1b[0m\n")
 
-    # -- lifecycle -----------------------------------------------------
-
     def clear_output(self) -> None:
         self.clear()
         self._parser.reset()
@@ -218,9 +247,7 @@ class Console(QPlainTextEdit):
         self._pending_raw = ""
 
     def plain_text(self) -> str:
-        """Console content with ANSI escape sequences stripped (for copy/logs)."""
-        import re
-
+        """Console content with ANSI escapes stripped (for copy/logs)."""
         text = "\n".join(self._plain)
         if self._pending_raw:
             text += ("\n" if text else "") + self._pending_raw
@@ -234,17 +261,22 @@ class Console(QPlainTextEdit):
 # ---------------------------------------------------------------------------
 
 class CommandPreview(QFrame):
-    """Monospace command bar with a copy button."""
+    """Monospace command bar with an icon copy button."""
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("commandPreview")
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 8, 8, 8)
-        layout.setSpacing(8)
+        layout.setSpacing(10)
+
+        prompt = pixmap("terminal", Palette.ACCENT_DIM, 16, 2, 2.0)
+        icon_label = QLabel()
+        icon_label.setPixmap(prompt)
+        icon_label.setFixedSize(16, 16)
+        layout.addWidget(icon_label, 0, Qt.AlignTop)
 
         self._label = QLabel("")
-        self._label.setObjectName("commandPreviewText")
         self._label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self._label.setWordWrap(True)
         self._label.setFont(Fonts.mono_font(10))
@@ -254,6 +286,7 @@ class CommandPreview(QFrame):
         self._copy.setObjectName("smallButton")
         self._copy.setCursor(Qt.PointingHandCursor)
         self._copy.setFixedHeight(26)
+        self._copy.setIcon(icon_for("copy", Palette.TEXT_DIM, 14))
         self._copy.clicked.connect(self._copy_to_clipboard)
         layout.addWidget(self._copy, 0, Qt.AlignTop)
         self._command = ""
@@ -262,7 +295,7 @@ class CommandPreview(QFrame):
         self._command = command
         if command:
             self._label.setText(command)
-            self._label.setStyleSheet("")
+            self._label.setStyleSheet(f"color: {Palette.ACCENT};")
             self._copy.setEnabled(True)
         else:
             self._label.setText("Fill in the fields above to build the command…")
@@ -321,10 +354,19 @@ def make_checkbox(text: str, checked: bool = False) -> QCheckBox:
     return box
 
 
-def make_button(text: str, kind: str = "ghostButton", icon: str = "") -> QPushButton:
-    button = QPushButton(f"{icon}  {text}".strip() if icon else text)
+def make_button(text: str, kind: str = "ghostButton", icon_name: str = "",
+                icon_color: str = "", icon_size: int = 16) -> QPushButton:
+    """Create a styled button with an optional vector icon."""
+    button = QPushButton(text)
     button.setObjectName(kind)
     button.setCursor(Qt.PointingHandCursor)
+    if icon_name:
+        if not icon_color:
+            icon_color = "#03131a" if kind == "primaryButton" else (
+                Palette.RED if kind == "dangerButton" else Palette.TEXT_DIM
+            )
+        button.setIcon(icon_for(icon_name, icon_color, icon_size, Palette.ACCENT, 2.0))
+        button.setIconSize(QSize(icon_size, icon_size))
     return button
 
 
@@ -346,29 +388,81 @@ def checkbox_grid(columns: int = 4) -> Tuple[QWidget, QGridLayout]:
 
 
 # ---------------------------------------------------------------------------
+# Toast notifications
+# ---------------------------------------------------------------------------
+
+class Toast(QLabel):
+    """Transient notification pill anchored to a parent widget."""
+
+    def __init__(self, parent: QWidget, text: str, tone: str = "info", duration_ms: int = 2600) -> None:
+        super().__init__(text, parent)
+        self.setObjectName("toast")
+        colors = {
+            "info": Palette.ACCENT,
+            "success": Palette.GREEN,
+            "warn": Palette.AMBER,
+            "error": Palette.RED,
+        }
+        color = colors.get(tone, Palette.ACCENT)
+        c = QColor(color)
+        self.setStyleSheet(
+            "background: #101a30;"
+            f" border: 1px solid rgba({c.red()},{c.green()},{c.blue()},150);"
+            " border-radius: 10px; padding: 10px 18px;"
+            f" color: {color}; font-size: 12px; font-weight: 700;"
+        )
+        self.setAlignment(Qt.AlignCenter)
+        self.adjustSize()
+        add_shadow(self, 34, 10, 180)
+        self._reposition()
+        parent.installEventFilter(self)
+        self.show()
+        self.raise_()
+        QTimer.singleShot(duration_ms, self._fade_out)
+
+    def _reposition(self) -> None:
+        parent = self.parentWidget()
+        if parent is None:
+            return
+        self.move(max(12, (parent.width() - self.width()) // 2), parent.height() - self.height() - 26)
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if event.type() == QEvent.Resize:
+            self._reposition()
+        return False
+
+    def _fade_out(self) -> None:
+        try:
+            self.deleteLater()
+        except RuntimeError:
+            pass
+
+
+# ---------------------------------------------------------------------------
 # Top bar
 # ---------------------------------------------------------------------------
 
 class TopBar(QWidget):
-    """In-app title bar with brand, live chips and clock."""
+    """In-app title bar with brand, command bar and live chips."""
+
+    command_submitted = pyqtSignal(str)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("titleBar")
-        self.setFixedHeight(64)
+        self.setFixedHeight(68)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(18, 0, 18, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(14)
 
-        mark = QLabel("◈")
-        mark.setObjectName("brandMark")
-        layout.addWidget(mark)
+        from .charts import BrandLogo
 
+        layout.addWidget(BrandLogo(38))
         brand_col = QVBoxLayout()
         brand_col.setSpacing(0)
         title = QLabel("KALI FORGE")
         title.setObjectName("brandTitle")
-        subtitle = QLabel("Offensive security toolkit · Kali Linux")
+        subtitle = QLabel("OFFENSIVE SECURITY TOOLKIT")
         subtitle.setObjectName("brandSub")
         brand_col.addWidget(title)
         brand_col.addWidget(subtitle)
@@ -376,19 +470,53 @@ class TopBar(QWidget):
 
         layout.addStretch(1)
 
+        # command bar: framed search field with inline search icon + Ctrl K chip
+        bar = QFrame()
+        bar.setObjectName("commandBox")
+        bar.setFixedHeight(34)
+        bar.setStyleSheet(
+            f"QFrame#commandBox {{ background: {Palette.BG_DEEP};"
+            f" border: 1px solid {Palette.BORDER_HI}; border-radius: 9px; }}"
+        )
+        bar_row = QHBoxLayout(bar)
+        bar_row.setContentsMargins(10, 0, 6, 0)
+        bar_row.setSpacing(7)
+        search_icon = QLabel()
+        search_icon.setPixmap(pixmap("search", Palette.TEXT_MUTE, 14, 2, 2.0))
+        search_icon.setFixedSize(14, 14)
+        bar_row.addWidget(search_icon)
+        self.command_input = QLineEdit()
+        self.command_input.setObjectName("commandBarInline")
+        self.command_input.setStyleSheet(
+            "QLineEdit#commandBarInline { background: transparent; border: none;"
+            f" padding: 0; color: {Palette.TEXT}; font-family: '{Fonts.mono()}'; font-size: 12px; }}"
+        )
+        self.command_input.setPlaceholderText("Jump to a tool…")
+        self.command_input.setFixedWidth(170)
+        self.command_input.setAttribute(Qt.WA_MacShowFocusRect, False)
+        self.command_input.installEventFilter(self)
+        self.command_input.returnPressed.connect(self._submit_command)
+        bar_row.addWidget(self.command_input)
+        kbd = QLabel("Ctrl K")
+        kbd.setObjectName("commandKbd")
+        kbd.setAlignment(Qt.AlignCenter)
+        bar_row.addWidget(kbd)
+        layout.addWidget(bar)
+
         self.tool_chip = QLabel("TOOLS —")
         self.tool_chip.setObjectName("statChip")
         layout.addWidget(self.tool_chip, 0, Qt.AlignVCenter)
 
-        self.env_chip = QLabel("ROOT —")
+        self.env_chip = QLabel("USER")
         self.env_chip.setObjectName("statChip")
         layout.addWidget(self.env_chip, 0, Qt.AlignVCenter)
 
         self.clock_chip = QLabel("--:--:--")
         self.clock_chip.setObjectName("statChip")
         layout.addWidget(self.clock_chip, 0, Qt.AlignVCenter)
+
         for chip in (self.tool_chip, self.env_chip, self.clock_chip):
-            chip.setFixedHeight(26)
+            chip.setFixedHeight(28)
             chip.setAlignment(Qt.AlignCenter)
 
         self._timer = QTimer(self)
@@ -396,9 +524,23 @@ class TopBar(QWidget):
         self._timer.start(1000)
         self._tick()
 
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if obj is self.command_input and event.type() == QEvent.KeyPress:
+            if event.key() == Qt.Key_Escape:
+                self.command_input.clear()
+                self.command_input.clearFocus()
+                return True
+        return False
+
+    def _submit_command(self) -> None:
+        text = self.command_input.text().strip()
+        if text:
+            self.command_submitted.emit(text)
+            self.command_input.clear()
+
     def _tick(self) -> None:
         now = datetime.now()
-        self.clock_chip.setText(now.strftime("%H:%M:%S") + " UTC" if time.tzname[0] == "UTC" else now.strftime("%H:%M:%S"))
+        self.clock_chip.setText(now.strftime("%H:%M:%S"))
 
     def set_tool_count(self, installed: int, total: int) -> None:
         self.tool_chip.setText(f"TOOLS {installed}/{total}")
@@ -406,9 +548,12 @@ class TopBar(QWidget):
     def set_root(self, is_root: bool) -> None:
         self.env_chip.setText("ROOT" if is_root else "USER")
         colour = Palette.AMBER if is_root else Palette.BLUE
+        c = QColor(colour)
         self.env_chip.setStyleSheet(
-            f"background: {Palette.SURFACE}; border: 1px solid {colour}; border-radius: 11px;"
-            f" padding: 3px 10px; color: {colour}; font-family: 'monospace'; font-size: 11px;"
+            f"background: rgba({c.red()},{c.green()},{c.blue()},26);"
+            f" border: 1px solid rgba({c.red()},{c.green()},{c.blue()},130);"
+            " border-radius: 13px; padding: 3px 12px;"
+            f" color: {colour}; font-family: 'monospace'; font-size: 11px; font-weight: 700;"
         )
 
 
@@ -417,26 +562,20 @@ class TopBar(QWidget):
 # ---------------------------------------------------------------------------
 
 class Sidebar(QWidget):
-    """Vertical navigation rail grouped by category."""
+    """Vertical navigation rail grouped by category, with vector icons."""
 
     navigate = pyqtSignal(str)
 
     def __init__(self, groups: Sequence[Tuple[str, Sequence[Tuple[str, str, str]]]], parent=None) -> None:
-        """*groups* is a list of ``(group_title, [(key, label, icon), ...])``."""
+        """*groups* is a list of ``(group_title, [(key, label, icon_name), ...])``."""
         super().__init__(parent)
         self.setObjectName("sidebar")
-        self.setFixedWidth(214)
+        self.setFixedWidth(228)
         self._buttons = {}
-        self._group_of = {}
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 14, 0, 0)
+        outer.setContentsMargins(0, 12, 0, 0)
         outer.setSpacing(0)
-
-        nav_title = QLabel("NAVIGATION")
-        nav_title.setObjectName("sidebarTitle")
-        outer.addWidget(nav_title)
-        outer.addSpacing(4)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -449,28 +588,26 @@ class Sidebar(QWidget):
 
         for group_title, entries in groups:
             label = QLabel(group_title.upper())
-            label.setObjectName("sidebarTitle")
-            label.setStyleSheet(
-                f"color: {Palette.TEXT_MUTE}; font-size: 9px; font-weight: 700;"
-                " letter-spacing: 1.4px; padding: 12px 14px 4px 14px; background: transparent;"
-            )
+            label.setObjectName("sidebarGroup")
             col.addWidget(label)
-            for key, text, icon in entries:
-                button = QPushButton(f"{icon}   {text}")
+            for key, text, icon_name in entries:
+                button = QPushButton(f"  {text}")
                 button.setObjectName("navButton")
                 button.setCheckable(True)
                 button.setAutoExclusive(True)
                 button.setCursor(Qt.PointingHandCursor)
+                button.setIcon(icon_for(icon_name, Palette.TEXT_DIM, 18, Palette.ACCENT, 1.9))
+                button.setIconSize(QSize(18, 18))
+                button.setFixedHeight(37)
                 button.clicked.connect(lambda _checked=False, k=key: self.navigate.emit(k))
                 col.addWidget(button)
                 self._buttons[key] = button
-                self._group_of[key] = group_title
 
         col.addStretch(1)
         scroll.setWidget(holder)
         outer.addWidget(scroll, 1)
 
-        footer = QLabel("v1.0.0 · authorize before you scan")
+        footer = QLabel("v2.0 · authorize before you scan")
         footer.setObjectName("sidebarFooter")
         footer.setAlignment(Qt.AlignCenter)
         footer.setWordWrap(True)

@@ -7,6 +7,7 @@ from typing import List, Optional
 from PyQt5.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
 from ..core import netutil
+from ..theme import Palette
 from ..ui.widgets import (
     Card, PageHeader, SectionLabel, form_grid, make_button, make_checkbox,
     make_combo, make_input, make_label, make_spin,
@@ -18,6 +19,9 @@ ALGORITHMS = ["SHA-256", "SHA-512", "SHA-1", "MD5", "SHA3-256", "SHA3-512", "BLA
 
 class PasswordPage(ToolPage):
     """Two built-in utilities: hash a value and analyse password strength."""
+
+    page_icon = "passwords"
+    page_accent = Palette.PURPLE
 
     def __init__(self, parent=None) -> None:
         super().__init__(
@@ -31,7 +35,7 @@ class PasswordPage(ToolPage):
 
     def _build(self) -> None:
         # -- hash card --
-        hash_card = Card("Hash a value", "Compute a cryptographic digest of any text using Python's hashlib.")
+        hash_card = Card("Hash a value", "Compute a cryptographic digest of any text using Python's hashlib.", "bolt", Palette.ACCENT)
         hash_card.add_header_widget(self._badge_widget("LOCAL ONLY"))
 
         grid = form_grid()
@@ -46,7 +50,7 @@ class PasswordPage(ToolPage):
 
         row = QHBoxLayout()
         row.addStretch(1)
-        self.hash_button = make_button("⚙  HASH TEXT", "primaryButton")
+        self.hash_button = make_button("HASH TEXT", "primaryButton", "bolt", "#03131a", 14)
         self.hash_button.clicked.connect(self._run_hash)
         row.addWidget(self.hash_button)
         hash_card.body.addLayout(row)
@@ -56,6 +60,7 @@ class PasswordPage(ToolPage):
         strength_card = Card(
             "Password strength analysis",
             "Estimates entropy from length and character classes, then flags common passwords and patterns.",
+            "shield", Palette.MAGENTA,
         )
         strength_card.add_header_widget(self._badge_widget("NEVER LEAVES THIS MACHINE"))
 
@@ -73,7 +78,7 @@ class PasswordPage(ToolPage):
 
         row2 = QHBoxLayout()
         row2.addStretch(1)
-        self.strength_button = make_button("⚙  ANALYSE", "primaryButton")
+        self.strength_button = make_button("ANALYSE", "primaryButton", "shield", "#03131a", 14)
         self.strength_button.clicked.connect(self._run_strength)
         row2.addWidget(self.strength_button)
         strength_card.body.addLayout(row2)

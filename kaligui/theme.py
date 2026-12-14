@@ -1,8 +1,8 @@
-"""Dark "obsidian" theme for Kali Forge.
+"""Dark "obsidian-neon" theme for Kali Forge.
 
-Everything visual lives here: palette, Qt stylesheet and small helpers used by
-the widget layer. Keeping it in one place means the look can be re-skinned
-without touching functional code.
+Everything visual lives here: palette, typography, the Qt stylesheet and the
+small runtime-drawn glyph assets (checkmark, chevrons) referenced from QSS.
+Keeping it in one place means the whole app can be re-skinned from one file.
 """
 
 from __future__ import annotations
@@ -23,19 +23,19 @@ from PyQt5.QtWidgets import QApplication
 class Palette:
     """Named colours, kept as plain hex strings for QSS interpolation."""
 
-    BG = "#070b14"          # window background (near-black navy)
-    BG_DEEP = "#04070d"     # console background
-    SURFACE = "#0d1424"     # cards / panels
-    SURFACE_2 = "#111a2e"   # elevated controls
-    SURFACE_3 = "#18233d"   # hover / selected
-    BORDER = "#1f2d4a"      # hairline borders
-    BORDER_HI = "#2b3f69"
+    BG = "#060a15"          # window background (near-black navy)
+    BG_DEEP = "#03060f"     # console background
+    SURFACE = "#0c1324"     # cards / panels
+    SURFACE_2 = "#111a30"   # elevated controls
+    SURFACE_3 = "#192547"   # hover / selected
+    BORDER = "#1d2b4c"      # hairline borders
+    BORDER_HI = "#2d436f"
 
-    TEXT = "#e6edf7"
-    TEXT_DIM = "#8fa3c4"
-    TEXT_MUTE = "#5f7396"
+    TEXT = "#eaf1ff"
+    TEXT_DIM = "#93a6c9"
+    TEXT_MUTE = "#5f7399"
 
-    ACCENT = "#00f0c8"      # primary teal
+    ACCENT = "#00f0c8"      # primary teal-cyan
     ACCENT_DIM = "#00a38a"
     ACCENT_2 = "#7c5cff"    # violet secondary
     BLUE = "#4da3ff"
@@ -43,6 +43,8 @@ class Palette:
     AMBER = "#ffb454"
     RED = "#ff5d73"
     MAGENTA = "#ff4fa3"
+    CYAN = "#22d3ee"
+    PURPLE = "#a855f7"
 
 
 # ---------------------------------------------------------------------------
@@ -101,11 +103,10 @@ class Fonts:
 
 
 # ---------------------------------------------------------------------------
-# Runtime-drawn assets (checkmark / chevron)
+# Runtime-drawn assets
 # ---------------------------------------------------------------------------
 
 def _asset_dir() -> Path:
-    """Directory for tiny generated glyph PNGs referenced from QSS."""
     base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
     candidates = [Path(base) / "kali-forge", Path(tempfile.gettempdir()) / "kali-forge-assets"]
     for candidate in candidates:
@@ -121,75 +122,79 @@ def _asset_dir() -> Path:
 
 
 def _draw_check(path: Path) -> None:
-    """A dark checkmark drawn on transparent background (for checked boxes)."""
-    pix = QPixmap(16, 16)
+    pix = QPixmap(32, 32)
     pix.fill(Qt.transparent)
-    painter = QPainter(pix)
-    painter.setRenderHint(QPainter.Antialiasing)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
     pen = QPen(QColor("#04141b"))
-    pen.setWidthF(2.4)
+    pen.setWidthF(4.6)
     pen.setCapStyle(Qt.RoundCap)
     pen.setJoinStyle(Qt.RoundJoin)
-    painter.setPen(pen)
-    painter.drawLine(4, 8, 7, 11)
-    painter.drawLine(7, 11, 12, 5)
-    painter.end()
+    p.setPen(pen)
+    p.drawLine(8, 16, 13, 21)
+    p.drawLine(13, 21, 24, 10)
+    p.end()
     pix.save(str(path), "PNG")
 
 
-def _draw_chevron(path: Path) -> None:
-    """A small downward chevron for combo boxes."""
-    pix = QPixmap(12, 8)
+def _draw_chevron(path: Path, color: str = Palette.TEXT_DIM, down: bool = True) -> None:
+    pix = QPixmap(24, 16)
     pix.fill(Qt.transparent)
-    painter = QPainter(pix)
-    painter.setRenderHint(QPainter.Antialiasing)
-    pen = QPen(QColor(Palette.TEXT_DIM))
-    pen.setWidthF(1.6)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
+    pen = QPen(QColor(color))
+    pen.setWidthF(3.0)
     pen.setCapStyle(Qt.RoundCap)
     pen.setJoinStyle(Qt.RoundJoin)
-    painter.setPen(pen)
-    painter.drawLine(2, 2, 6, 6)
-    painter.drawLine(6, 6, 10, 2)
-    painter.end()
+    p.setPen(pen)
+    if down:
+        p.drawLine(4, 4, 12, 12)
+        p.drawLine(12, 12, 20, 4)
+    else:
+        p.drawLine(4, 12, 12, 4)
+        p.drawLine(12, 4, 20, 12)
+    p.end()
     pix.save(str(path), "PNG")
 
 
 def _draw_triangle(path: Path, pointing_up: bool) -> None:
-    """Small filled triangle for spin box arrows."""
-    pix = QPixmap(8, 6)
+    pix = QPixmap(16, 12)
     pix.fill(Qt.transparent)
-    painter = QPainter(pix)
-    painter.setRenderHint(QPainter.Antialiasing)
-    painter.setPen(Qt.NoPen)
-    painter.setBrush(QColor(Palette.TEXT_DIM))
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(Palette.TEXT_DIM))
     if pointing_up:
-        points = QPolygon([QPoint(0, 5), QPoint(4, 0), QPoint(7, 5)])
+        p.drawPolygon(QPolygon([QPoint(1, 10), QPoint(8, 1), QPoint(15, 10)]))
     else:
-        points = QPolygon([QPoint(0, 0), QPoint(4, 5), QPoint(7, 0)])
-    painter.drawPolygon(points)
-    painter.end()
+        p.drawPolygon(QPolygon([QPoint(1, 2), QPoint(8, 11), QPoint(15, 2)]))
+    p.end()
     pix.save(str(path), "PNG")
 
 
-def _ensure_assets() -> tuple:
-    """Create the glyph PNGs once and return (check, chevron, up, down)."""
+def _ensure_assets() -> dict:
     directory = _asset_dir()
-    check = directory / "check.png"
-    chevron = directory / "chevron.png"
-    up = directory / "arrow_up.png"
-    down = directory / "arrow_down.png"
+    files = {
+        "check": directory / "v2-check.png",
+        "chevron": directory / "v2-chevron.png",
+        "chevron_up": directory / "v2-chevron_up.png",
+        "up": directory / "v2-arrow_up.png",
+        "down": directory / "v2-arrow_down.png",
+    }
     try:
-        if not check.exists():
-            _draw_check(check)
-        if not chevron.exists():
-            _draw_chevron(chevron)
-        if not up.exists():
-            _draw_triangle(up, True)
-        if not down.exists():
-            _draw_triangle(down, False)
-    except Exception:  # noqa: BLE001 - assets are cosmetic; never block startup
-        return "", "", "", ""
-    return check.as_posix(), chevron.as_posix(), up.as_posix(), down.as_posix()
+        if not files["check"].exists():
+            _draw_check(files["check"])
+        if not files["chevron"].exists():
+            _draw_chevron(files["chevron"], Palette.TEXT_DIM, True)
+        if not files["chevron_up"].exists():
+            _draw_chevron(files["chevron_up"], Palette.TEXT_DIM, False)
+        if not files["up"].exists():
+            _draw_triangle(files["up"], True)
+        if not files["down"].exists():
+            _draw_triangle(files["down"], False)
+    except Exception:  # noqa: BLE001 - cosmetic only, never block startup
+        return {k: "" for k in files}
+    return {k: v.as_posix() for k, v in files.items()}
 
 
 # ---------------------------------------------------------------------------
@@ -200,15 +205,15 @@ def build_stylesheet() -> str:
     p = Palette
     mono = Fonts.mono()
     ui = Fonts.ui()
-    check_path, chevron_path, up_path, down_path = _ensure_assets()
-    check_rule = f"image: url({check_path});" if check_path else ""
-    chevron_rule = f"image: url({chevron_path});" if chevron_path else ""
-    up_rule = f"image: url({up_path});" if up_path else ""
-    down_rule = f"image: url({down_path});" if down_path else ""
+    a = _ensure_assets()
+    check_rule = f"image: url({a['check']});" if a["check"] else ""
+    chevron_rule = f"image: url({a['chevron']});" if a["chevron"] else ""
+    chevron_up_rule = f"image: url({a['chevron_up']});" if a["chevron_up"] else ""
+    up_rule = f"image: url({a['up']});" if a["up"] else ""
+    down_rule = f"image: url({a['down']});" if a["down"] else ""
+
     return f"""
-* {{
-    outline: none;
-}}
+* {{ outline: none; }}
 
 QWidget {{
     background: transparent;
@@ -221,64 +226,57 @@ QMainWindow, #root {{
     background: {p.BG};
 }}
 
-/* ---------- Title bar ---------- */
+/* ---------- Top bar ---------- */
 #titleBar {{
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #0a1020, stop:0.55 #0c1326, stop:1 #0a1224);
+        stop:0 #0b1226, stop:0.45 #0a1022, stop:1 #0b1329);
     border-bottom: 1px solid {p.BORDER};
-}}
-#brandMark {{
-    color: {p.ACCENT};
-    font-size: 20px;
 }}
 #brandTitle {{
     color: {p.TEXT};
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 1px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 3px;
 }}
 #brandSub {{
     color: {p.TEXT_MUTE};
-    font-size: 11px;
-    letter-spacing: 0.5px;
+    font-size: 10px;
+    letter-spacing: 1.1px;
+    font-weight: 600;
 }}
 #statChip {{
-    background: {p.SURFACE};
-    border: 1px solid {p.BORDER};
-    border-radius: 11px;
-    padding: 3px 10px;
+    background: rgba(17, 26, 48, 0.85);
+    border: 1px solid {p.BORDER_HI};
+    border-radius: 13px;
+    padding: 3px 12px;
     color: {p.TEXT_DIM};
     font-family: "{mono}";
     font-size: 11px;
+    font-weight: 600;
 }}
-#windowButton {{
-    background: transparent;
-    border: none;
-    border-radius: 6px;
-    color: {p.TEXT_DIM};
-    font-size: 14px;
-    padding: 4px 10px;
-}}
-#windowButton:hover {{
-    background: {p.SURFACE_3};
-    color: {p.TEXT};
-}}
-#windowButtonClose:hover {{
-    background: {p.RED};
-    color: #ffffff;
+#commandKbd {{
+    background: {p.SURFACE_2};
+    border: 1px solid {p.BORDER_HI};
+    border-radius: 5px;
+    color: {p.TEXT_MUTE};
+    font-family: "{mono}";
+    font-size: 10px;
+    padding: 2px 6px;
 }}
 
 /* ---------- Sidebar ---------- */
 #sidebar {{
-    background: {p.SURFACE};
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #0c1428, stop:1 #090f1f);
     border-right: 1px solid {p.BORDER};
 }}
-#sidebarTitle {{
+#sidebarGroup {{
     color: {p.TEXT_MUTE};
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    padding: 4px 14px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+    padding: 11px 16px 4px 16px;
+    background: transparent;
 }}
 QPushButton#navButton {{
     background: transparent;
@@ -287,17 +285,17 @@ QPushButton#navButton {{
     border-radius: 0;
     color: {p.TEXT_DIM};
     text-align: left;
-    padding: 10px 14px 10px 13px;
-    font-size: 13px;
+    padding: 7px 14px 7px 15px;
+    font-size: 12px;
     font-weight: 500;
 }}
 QPushButton#navButton:hover {{
-    background: {p.SURFACE_2};
+    background: rgba(25, 37, 71, 0.65);
     color: {p.TEXT};
 }}
 QPushButton#navButton:checked {{
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 rgba(0, 240, 200, 0.16), stop:1 rgba(0, 240, 200, 0.02));
+        stop:0 rgba(0, 240, 200, 0.20), stop:0.6 rgba(0, 240, 200, 0.05), stop:1 transparent);
     border-left: 3px solid {p.ACCENT};
     color: {p.ACCENT};
     font-weight: 700;
@@ -311,40 +309,42 @@ QPushButton#navButton:checked {{
 
 /* ---------- Content area ---------- */
 #contentArea {{
-    background: {p.BG};
+    background: qradialgradient(cx:0.85, cy:0.02, radius:1.1, fx:0.85, fy:0.02,
+        stop:0 rgba(124, 92, 255, 0.10), stop:0.45 rgba(6, 10, 21, 0), stop:1 rgba(6, 10, 21, 0)),
+        {p.BG};
 }}
 #pageHeader {{
     color: {p.TEXT};
-    font-size: 21px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
 }}
 #pageSubtitle {{
     color: {p.TEXT_DIM};
     font-size: 13px;
 }}
 #badge {{
-    border-radius: 10px;
-    padding: 3px 11px;
+    border-radius: 11px;
+    padding: 4px 12px;
     font-family: "{mono}";
     font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.6px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
 }}
 #badge[tone="installed"] {{
     background: rgba(57, 217, 138, 0.14);
     color: {p.GREEN};
-    border: 1px solid rgba(57, 217, 138, 0.35);
+    border: 1px solid rgba(57, 217, 138, 0.45);
 }}
 #badge[tone="missing"] {{
     background: rgba(255, 180, 84, 0.12);
     color: {p.AMBER};
-    border: 1px solid rgba(255, 180, 84, 0.35);
+    border: 1px solid rgba(255, 180, 84, 0.45);
 }}
 #badge[tone="builtin"] {{
-    background: rgba(77, 163, 255, 0.13);
+    background: rgba(77, 163, 255, 0.14);
     color: {p.BLUE};
-    border: 1px solid rgba(77, 163, 255, 0.35);
+    border: 1px solid rgba(77, 163, 255, 0.45);
 }}
 #badge[tone="stopped"] {{
     background: rgba(143, 163, 196, 0.10);
@@ -352,16 +352,20 @@ QPushButton#navButton:checked {{
     border: 1px solid {p.BORDER_HI};
 }}
 #badge[tone="running"] {{
-    background: rgba(0, 240, 200, 0.14);
+    background: rgba(0, 240, 200, 0.16);
     color: {p.ACCENT};
-    border: 1px solid rgba(0, 240, 200, 0.45);
+    border: 1px solid rgba(0, 240, 200, 0.55);
 }}
 
 /* ---------- Cards ---------- */
 QFrame#card {{
-    background: {p.SURFACE};
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #0e1629, stop:1 #0a1122);
     border: 1px solid {p.BORDER};
-    border-radius: 12px;
+    border-radius: 14px;
+}}
+QFrame#card:hover {{
+    border: 1px solid {p.BORDER_HI};
 }}
 QFrame#card QLabel#cardTitle {{
     color: {p.TEXT};
@@ -375,25 +379,28 @@ QFrame#card QLabel#cardHint {{
 #sectionLabel {{
     color: {p.TEXT_MUTE};
     font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.3px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
 }}
 
 /* ---------- Inputs ---------- */
 QLineEdit, QPlainTextEdit, QSpinBox, QComboBox {{
     background: {p.BG_DEEP};
     border: 1px solid {p.BORDER};
-    border-radius: 7px;
-    padding: 7px 10px;
+    border-radius: 8px;
+    padding: 8px 11px;
     color: {p.TEXT};
     selection-background-color: rgba(0, 240, 200, 0.35);
     selection-color: #ffffff;
     font-family: "{mono}";
     font-size: 12px;
 }}
+QLineEdit:hover, QPlainTextEdit:hover, QSpinBox:hover, QComboBox:hover {{
+    border: 1px solid {p.BORDER_HI};
+}}
 QLineEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBox:focus {{
     border: 1px solid {p.ACCENT_DIM};
-    background: #050a12;
+    background: #050a14;
 }}
 QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled {{
     color: {p.TEXT_MUTE};
@@ -401,14 +408,14 @@ QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled {{
 }}
 QLineEdit[invalid="true"] {{
     border: 1px solid {p.RED};
-    background: rgba(255, 93, 115, 0.07);
+    background: rgba(255, 93, 115, 0.08);
 }}
 QComboBox {{
-    padding-right: 26px;
+    padding-right: 28px;
 }}
 QComboBox::drop-down {{
     border: none;
-    width: 24px;
+    width: 26px;
 }}
 QComboBox::down-arrow {{
     {chevron_rule}
@@ -419,15 +426,15 @@ QComboBox::down-arrow {{
 QComboBox QAbstractItemView {{
     background: {p.SURFACE_2};
     border: 1px solid {p.BORDER_HI};
-    border-radius: 6px;
+    border-radius: 8px;
     color: {p.TEXT};
-    selection-background-color: rgba(0, 240, 200, 0.20);
+    selection-background-color: rgba(0, 240, 200, 0.22);
     selection-color: {p.ACCENT};
     outline: none;
     padding: 4px;
 }}
 QSpinBox {{
-    padding-right: 18px;
+    padding-right: 20px;
     min-height: 20px;
 }}
 QSpinBox::up-button {{
@@ -435,7 +442,7 @@ QSpinBox::up-button {{
     subcontrol-position: top right;
     width: 18px;
     border-left: 1px solid {p.BORDER};
-    border-top-right-radius: 6px;
+    border-top-right-radius: 7px;
     background: {p.SURFACE_2};
 }}
 QSpinBox::down-button {{
@@ -443,7 +450,7 @@ QSpinBox::down-button {{
     subcontrol-position: bottom right;
     width: 18px;
     border-left: 1px solid {p.BORDER};
-    border-bottom-right-radius: 6px;
+    border-bottom-right-radius: 7px;
     background: {p.SURFACE_2};
 }}
 QSpinBox::up-button:hover, QSpinBox::down-button:hover {{
@@ -463,7 +470,7 @@ QSpinBox::down-arrow {{
 /* ---------- Checkboxes ---------- */
 QCheckBox {{
     color: {p.TEXT_DIM};
-    spacing: 8px;
+    spacing: 9px;
     padding: 2px 0;
     font-size: 12px;
 }}
@@ -473,7 +480,7 @@ QCheckBox:hover {{
 QCheckBox::indicator {{
     width: 16px;
     height: 16px;
-    border-radius: 4px;
+    border-radius: 5px;
     border: 1px solid {p.BORDER_HI};
     background: {p.BG_DEEP};
 }}
@@ -481,26 +488,24 @@ QCheckBox::indicator:hover {{
     border-color: {p.ACCENT_DIM};
 }}
 QCheckBox::indicator:checked {{
-    background: {p.ACCENT};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #2ef2d4, stop:1 #14b8d8);
     border-color: {p.ACCENT};
     {check_rule}
 }}
 
 /* ---------- Buttons ---------- */
 QPushButton#primaryButton {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 {p.ACCENT}, stop:1 #26c9ff);
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00f0c8, stop:1 #22b8ff);
     color: #03131a;
     border: none;
-    border-radius: 8px;
-    padding: 11px 22px;
+    border-radius: 9px;
+    padding: 11px 24px;
     font-size: 13px;
     font-weight: 800;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.7px;
 }}
 QPushButton#primaryButton:hover {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #3cffe1, stop:1 #5cd6ff);
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #47ffe4, stop:1 #63ccff);
 }}
 QPushButton#primaryButton:pressed {{
     background: {p.ACCENT_DIM};
@@ -513,7 +518,7 @@ QPushButton#ghostButton {{
     background: {p.SURFACE_2};
     color: {p.TEXT_DIM};
     border: 1px solid {p.BORDER_HI};
-    border-radius: 8px;
+    border-radius: 9px;
     padding: 9px 16px;
     font-size: 12px;
     font-weight: 600;
@@ -530,11 +535,11 @@ QPushButton#ghostButton:disabled {{
 QPushButton#dangerButton {{
     background: rgba(255, 93, 115, 0.12);
     color: {p.RED};
-    border: 1px solid rgba(255, 93, 115, 0.45);
-    border-radius: 8px;
-    padding: 9px 16px;
+    border: 1px solid rgba(255, 93, 115, 0.5);
+    border-radius: 9px;
+    padding: 9px 18px;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
 }}
 QPushButton#dangerButton:hover {{
     background: {p.RED};
@@ -561,13 +566,10 @@ QPushButton#smallButton:hover {{
 
 /* ---------- Command preview ---------- */
 #commandPreview {{
-    background: {p.BG_DEEP};
-    border: 1px solid {p.BORDER};
-    border-radius: 9px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #040a14, stop:1 #06101c);
+    border: 1px solid {p.BORDER_HI};
+    border-radius: 10px;
     padding: 10px 12px;
-    color: {p.ACCENT};
-    font-family: "{mono}";
-    font-size: 12px;
 }}
 #commandPreview QLabel {{
     font-family: "{mono}";
@@ -579,12 +581,16 @@ QPushButton#smallButton:hover {{
 QPlainTextEdit#console {{
     background: {p.BG_DEEP};
     border: 1px solid {p.BORDER};
-    border-radius: 10px;
+    border-radius: 11px;
     padding: 10px 12px;
-    color: #cfe3ff;
+    color: #d3e4ff;
     font-family: "{mono}";
     font-size: 12px;
-    line-height: 1.35;
+}}
+#consoleFrame {{
+    background: {p.BG_DEEP};
+    border: 1px solid {p.BORDER};
+    border-radius: 11px;
 }}
 #consoleHeader {{
     color: {p.TEXT_MUTE};
@@ -595,13 +601,13 @@ QPlainTextEdit#console {{
 /* ---------- Scrollbars ---------- */
 QScrollBar:vertical {{
     background: transparent;
-    width: 10px;
+    width: 11px;
     margin: 2px;
 }}
 QScrollBar::handle:vertical {{
     background: {p.BORDER_HI};
     border-radius: 4px;
-    min-height: 30px;
+    min-height: 34px;
 }}
 QScrollBar::handle:vertical:hover {{
     background: {p.ACCENT_DIM};
@@ -614,13 +620,13 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{
 }}
 QScrollBar:horizontal {{
     background: transparent;
-    height: 10px;
+    height: 11px;
     margin: 2px;
 }}
 QScrollBar::handle:horizontal {{
     background: {p.BORDER_HI};
     border-radius: 4px;
-    min-width: 30px;
+    min-width: 34px;
 }}
 QScrollBar::handle:horizontal:hover {{
     background: {p.ACCENT_DIM};
@@ -644,29 +650,30 @@ QScrollArea > QWidget > QWidget {{
 /* ---------- Tables ---------- */
 QTableWidget {{
     background: {p.SURFACE};
-    alternate-background-color: {p.SURFACE_2};
+    alternate-background-color: #0e1830;
     border: 1px solid {p.BORDER};
-    border-radius: 9px;
+    border-radius: 10px;
     gridline-color: {p.BORDER};
     color: {p.TEXT};
     font-family: "{mono}";
     font-size: 12px;
+    selection-background-color: rgba(0, 240, 200, 0.14);
 }}
 QHeaderView::section {{
     background: {p.SURFACE_2};
     color: {p.TEXT_DIM};
     border: none;
     border-bottom: 1px solid {p.BORDER};
-    padding: 8px 10px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.8px;
+    padding: 9px 10px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.0px;
 }}
 QTableWidget::item {{
     padding: 6px 8px;
 }}
 QTableWidget::item:selected {{
-    background: rgba(0, 240, 200, 0.15);
+    background: rgba(0, 240, 200, 0.16);
     color: {p.ACCENT};
 }}
 
@@ -674,18 +681,35 @@ QTableWidget::item:selected {{
 #toast {{
     background: {p.SURFACE_2};
     border: 1px solid {p.BORDER_HI};
-    border-radius: 8px;
-    padding: 10px 14px;
+    border-radius: 10px;
+    padding: 10px 16px;
     color: {p.TEXT};
     font-size: 12px;
+    font-weight: 600;
 }}
 #infoBanner {{
     background: rgba(124, 92, 255, 0.10);
-    border: 1px solid rgba(124, 92, 255, 0.35);
-    border-radius: 9px;
-    padding: 10px 14px;
-    color: #cfc6ff;
+    border: 1px solid rgba(124, 92, 255, 0.40);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: #d3cbff;
     font-size: 12px;
+}}
+#welcomeTitle {{
+    color: {p.TEXT};
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+}}
+#welcomeSubtitle {{
+    color: {p.TEXT_DIM};
+    font-size: 13px;
+}}
+#welcomeEyebrow {{
+    color: {p.ACCENT};
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2.2px;
 }}
 QToolTip {{
     background: {p.SURFACE_2};
@@ -705,6 +729,21 @@ QSplitter::handle {{
 }}
 QSplitter::handle:horizontal {{
     width: 1px;
+}}
+QMenu {{
+    background: {p.SURFACE_2};
+    border: 1px solid {p.BORDER_HI};
+    border-radius: 8px;
+    padding: 6px;
+    color: {p.TEXT};
+}}
+QMenu::item {{
+    padding: 7px 18px;
+    border-radius: 5px;
+}}
+QMenu::item:selected {{
+    background: rgba(0, 240, 200, 0.18);
+    color: {p.ACCENT};
 }}
 """
 

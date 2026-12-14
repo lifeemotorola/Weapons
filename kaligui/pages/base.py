@@ -13,6 +13,7 @@ logging and exit-code reporting for pages that shell out to Kali tools.
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import shutil
 import time
@@ -20,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Optional, Sequence
 
-from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtCore import QSize, Qt, pyqtSignal
 from PyQt5.QtWidgets import (
     QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
@@ -41,6 +42,10 @@ class ToolPage(QWidget):
 
     #: emitted when a page wants the window to switch pages (e.g. dashboard)
     navigate = pyqtSignal(str)
+
+    #: vector icon shown in the page header (override per page)
+    page_icon = "terminal"
+    page_accent = Palette.ACCENT
 
     def __init__(self, key: str, title: str, subtitle: str, parent=None) -> None:
         super().__init__(parent)
@@ -74,7 +79,7 @@ class ToolPage(QWidget):
         root.setContentsMargins(24, 20, 24, 18)
         root.setSpacing(14)
 
-        self.header = PageHeader(title, subtitle)
+        self.header = PageHeader(title, subtitle, icon_name=self.page_icon, accent=self.page_accent)
         root.addWidget(self.header)
 
         self.splitter = QSplitter(Qt.Vertical)
@@ -116,14 +121,15 @@ class ToolPage(QWidget):
         row.addWidget(self.status_label)
         row.addStretch(1)
 
-        self.btn_copy = make_button("COPY", "smallButton")
+        self.btn_copy = make_button("COPY", "smallButton", "copy", Palette.TEXT_DIM, 13)
         self.btn_copy.clicked.connect(self.copy_output)
-        self.btn_save = make_button("SAVE LOG", "smallButton")
+        self.btn_save = make_button("SAVE LOG", "smallButton", "save", Palette.TEXT_DIM, 13)
         self.btn_save.clicked.connect(self.save_output_dialog)
-        self.btn_clear = make_button("CLEAR", "smallButton")
+        self.btn_clear = make_button("CLEAR", "smallButton", "trash", Palette.TEXT_DIM, 13)
         self.btn_clear.clicked.connect(self.clear_output)
         for button in (self.btn_copy, self.btn_save, self.btn_clear):
-            button.setFixedHeight(26)
+            button.setFixedHeight(28)
+            button.setIconSize(QSize(13, 13))
             row.addWidget(button)
 
         card.body.addLayout(row)
@@ -153,12 +159,14 @@ class ToolPage(QWidget):
         row = QHBoxLayout()
         row.setSpacing(10)
         row.addStretch(1)
-        self.run_button = make_button(run_text, "primaryButton")
-        self.run_button.setMinimumWidth(140)
+        self.run_button = make_button(re.sub(r"^[^A-Za-z0-9]+", "", run_text), "primaryButton", "play", "#03131a", 14)
+        self.run_button.setMinimumWidth(150)
+        self.run_button.setIconSize(QSize(14, 14))
         self.run_button.clicked.connect(self.start_run)
         row.addWidget(self.run_button)
 
-        self.stop_button = make_button("■  STOP", "dangerButton")
+        self.stop_button = make_button("STOP", "dangerButton", "stop", Palette.RED, 13)
+        self.stop_button.setIconSize(QSize(13, 13))
         self.stop_button.clicked.connect(self.stop_run)
         self.stop_button.setEnabled(False)
         row.addWidget(self.stop_button)

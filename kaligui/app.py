@@ -6,14 +6,15 @@ import os
 import sys
 from typing import Dict, Optional
 
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QIcon, QPixmap, QPainter, QColor, QFont
+from PyQt5.QtCore import QEasingCurve, Qt, QTimer, QPropertyAnimation
 from PyQt5.QtWidgets import (
-    QApplication, QFrame, QHBoxLayout, QMainWindow, QStackedWidget, QVBoxLayout, QWidget,
+    QApplication, QGraphicsOpacityEffect, QHBoxLayout, QMainWindow,
+    QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from . import __app_name__, __version__
 from .core import catalog
+from .icons import app_icon
 from .pages.builtin_pages import (
     BuiltinScanPage, DnsPage, HeadersPage, SubdomainsPage, TlsPage,
 )
@@ -25,33 +26,33 @@ from .pages.external_pages import (
 from .pages.launcher import LauncherPage
 from .pages.password_page import PasswordPage
 from .theme import Palette, apply_theme
-from .ui.widgets import Sidebar, TopBar
+from .ui.widgets import Sidebar, Toast, TopBar
 
 NAV_GROUPS = [
     ("Overview", [
-        ("dashboard", "Dashboard", "◈"),
+        ("dashboard", "Dashboard", "dashboard"),
     ]),
     ("Built-in analyzers", [
-        ("scan", "Port Scanner", "◉"),
-        ("dns", "DNS Lookup", "◎"),
-        ("tls", "TLS Certificate", "◆"),
-        ("headers", "HTTP Headers", "⬡"),
-        ("subdomains", "Subdomains", "⬢"),
-        ("passwords", "Password Lab", "✦"),
+        ("scan", "Port Scanner", "scan"),
+        ("dns", "DNS Lookup", "dns"),
+        ("tls", "TLS Certificate", "tls"),
+        ("headers", "HTTP Headers", "headers"),
+        ("subdomains", "Subdomains", "subdomains"),
+        ("passwords", "Password Lab", "passwords"),
     ]),
     ("Kali tools", [
-        ("nmap", "Nmap", "▸"),
-        ("whois", "Whois", "▸"),
-        ("theharvester", "theHarvester", "▸"),
-        ("gobuster", "Gobuster", "▸"),
-        ("nikto", "Nikto", "▸"),
-        ("sqlmap", "SQLMap", "▸"),
-        ("hydra", "Hydra", "▸"),
-        ("hashcat", "Hashcat", "▸"),
-        ("wpscan", "WPScan", "▸"),
+        ("nmap", "Nmap", "nmap"),
+        ("whois", "Whois", "whois"),
+        ("theharvester", "theHarvester", "theharvester"),
+        ("gobuster", "Gobuster", "gobuster"),
+        ("nikto", "Nikto", "nikto"),
+        ("sqlmap", "SQLMap", "sqlmap"),
+        ("hydra", "Hydra", "hydra"),
+        ("hashcat", "Hashcat", "hashcat"),
+        ("wpscan", "WPScan", "wpscan"),
     ]),
     ("More", [
-        ("launcher", "Tool Launcher", "▶"),
+        ("launcher", "Tool Launcher", "launcher"),
     ]),
 ]
 
@@ -68,33 +69,39 @@ TOOL_PAGE_MAP = {
     "wpscan": "wpscan",
 }
 
-
-def _make_app_icon() -> QIcon:
-    """Draw a simple diamond brand icon in memory (no asset files needed)."""
-    pixmap = QPixmap(64, 64)
-    pixmap.fill(Qt.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.Antialiasing)
-    painter.setBrush(QColor(Palette.ACCENT))
-    painter.setPen(Qt.NoPen)
-    painter.drawRoundedRect(6, 6, 52, 52, 14, 14)
-    painter.setBrush(QColor("#03131a"))
-    font = QFont("DejaVu Sans", 26, QFont.Bold)
-    painter.setFont(font)
-    painter.drawText(pixmap.rect(), Qt.AlignCenter, "◈")
-    painter.end()
-    return QIcon(pixmap)
+#: Page metadata for the command palette: key -> (title, icon, search tokens)
+PAGE_META = {
+    "dashboard": ("Dashboard", "dashboard", "home overview start"),
+    "scan": ("Port Scanner", "scan", "ports tcp scan nmap banner"),
+    "dns": ("DNS Lookup", "dns", "resolve domain records mx txt"),
+    "tls": ("TLS Certificate", "tls", "ssl cert https fingerprint"),
+    "headers": ("HTTP Security Headers", "headers", "web audit grade csp hsts"),
+    "subdomains": ("Subdomain Enumeration", "subdomains", "dns brute labels"),
+    "passwords": ("Password & Hash Lab", "passwords", "hash md5 sha strength entropy"),
+    "nmap": ("Nmap", "nmap", "port scan service os fingerprint"),
+    "whois": ("Whois", "whois", "domain registration ip"),
+    "theharvester": ("theHarvester", "theharvester", "osint email subdomain"),
+    "gobuster": ("Gobuster", "gobuster", "dir brute force wordlist fuzz vhost"),
+    "nikto": ("Nikto", "nikto", "web vulnerability scanner"),
+    "sqlmap": ("SQLMap", "sqlmap", "sql injection database"),
+    "hydra": ("Hydra", "hydra", "brute force login ssh ftp rdp"),
+    "hashcat": ("Hashcat", "hashcat", "crack gpu hash password"),
+    "wpscan": ("WPScan", "wpscan", "wordpress plugin theme vulnerability"),
+    "launcher": ("Tool Launcher", "launcher", "catalog run binary command"),
+}
 
 
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(f"{__app_name__} — Offensive Security Toolkit")
-        self.setWindowIcon(_make_app_icon())
-        self.resize(1320, 860)
-        self.setMinimumSize(1024, 680)
+        self.setWindowIcon(app_icon())
+        self.resize(1360, 880)
+        self.setMinimumSize(1080, 700)
 
         self._pages: Dict[str, QWidget] = {}
+        self._anim: Optional[QPropertyAnimation] = None
+        self._toast: Optional[Toast] = None
         self._build()
         self._install_shortcuts()
         self.navigate("dashboard")
@@ -111,6 +118,7 @@ class MainWindow(QMainWindow):
         outer.setSpacing(0)
 
         self.top_bar = TopBar()
+        self.top_bar.command_submitted.connect(self._handle_command)
         outer.addWidget(self.top_bar)
 
         body = QHBoxLayout()
@@ -130,7 +138,6 @@ class MainWindow(QMainWindow):
         body_wrap.layout().setContentsMargins(0, 0, 0, 0)
         outer.addWidget(body_wrap, 1)
 
-        # Register pages lazily via a factory map.
         self._factories = {
             "dashboard": lambda: DashboardPage(page_map=TOOL_PAGE_MAP),
             "scan": lambda: BuiltinScanPage(),
@@ -151,7 +158,6 @@ class MainWindow(QMainWindow):
             "launcher": lambda: LauncherPage(),
         }
 
-        # Wire the dashboard navigation signal when the page is created.
         dashboard = self._ensure_page("dashboard")
         if hasattr(dashboard, "navigate"):
             dashboard.navigate.connect(self.navigate)
@@ -170,40 +176,99 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------------
 
-    def navigate(self, key: str) -> None:
+    def navigate(self, key: str, animate: bool = True) -> None:
         if key not in self._factories:
             return
+        previous = self.stack.currentWidget()
         page = self._ensure_page(key)
         self.stack.setCurrentWidget(page)
         self.sidebar.select(key)
         self._refresh_top_bar()
+        if animate and previous is not page:
+            self._animate_in(page)
+
+    def _animate_in(self, page: QWidget) -> None:
+        """Short fade + slide-in for page transitions."""
+        try:
+            if self._anim is not None:
+                self._anim.stop()
+            effect = QGraphicsOpacityEffect(page)
+            page.setGraphicsEffect(effect)
+            effect.setOpacity(0.0)
+            anim = QPropertyAnimation(effect, b"opacity", self)
+            anim.setDuration(210)
+            anim.setStartValue(0.0)
+            anim.setEndValue(1.0)
+            anim.setEasingCurve(QEasingCurve.OutCubic)
+            anim.finished.connect(lambda p=page: p.setGraphicsEffect(None))
+            anim.start(QPropertyAnimation.DeleteWhenStopped)
+            self._anim = anim
+        except Exception:  # noqa: BLE001 - animation is cosmetic
+            page.setGraphicsEffect(None)
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt API
+        super().showEvent(event)
+        # Keep the command bar from grabbing initial focus at launch.
+        QTimer.singleShot(0, self.stack.setFocus)
 
     def _refresh_top_bar(self) -> None:
         entries = catalog.CATALOG
         self.top_bar.set_tool_count(catalog.installed_count(), len(entries))
         self.top_bar.set_root(hasattr(os, "geteuid") and os.geteuid() == 0)
 
+    # ------------------------------------------------------------------
+    # Command palette
+    # ------------------------------------------------------------------
+
+    def _handle_command(self, text: str) -> None:
+        query = text.strip().lower()
+        if not query:
+            return
+        candidates = []
+        for key, (title, icon_name, tokens) in PAGE_META.items():
+            haystack = f"{title} {key} {tokens}".lower()
+            if query in haystack:
+                # rank exact / prefix matches first
+                score = 0 if title.lower().startswith(query) else (1 if query in title.lower() else 2)
+                candidates.append((score, title, key))
+        if not candidates:
+            self.show_toast(f"No page matches “{text}”", "warn")
+            return
+        candidates.sort()
+        self.navigate(candidates[0][2])
+
+    # ------------------------------------------------------------------
+    # Toasts & shortcuts
+    # ------------------------------------------------------------------
+
+    def show_toast(self, message: str, tone: str = "info") -> None:
+        if self._toast is not None:
+            try:
+                self._toast.deleteLater()
+            except RuntimeError:
+                pass
+        self._toast = Toast(self, message, tone)
+
     def _install_shortcuts(self) -> None:
         from PyQt5.QtWidgets import QShortcut
         from PyQt5.QtGui import QKeySequence
 
         order = [key for _group, entries in NAV_GROUPS for key, _label, _icon in entries]
-        # Ctrl+1..9 jump to the first nine pages.
         for index, key in enumerate(order[:9], start=1):
             shortcut = QShortcut(QKeySequence(f"Ctrl+{index}"), self)
             shortcut.activated.connect(lambda k=key: self.navigate(k))
 
         search = QShortcut(QKeySequence("Ctrl+K"), self)
-        search.activated.connect(self._focus_search)
+        search.activated.connect(self._focus_command_bar)
 
-    def _focus_search(self) -> None:
-        page = self.stack.currentWidget()
-        if page is not None and hasattr(page, "search_input"):
-            page.search_input.setFocus()
-            page.search_input.selectAll()
+        palette = QShortcut(QKeySequence("Ctrl+P"), self)
+        palette.activated.connect(self._focus_command_bar)
+
+    def _focus_command_bar(self) -> None:
+        self.top_bar.command_input.setFocus()
+        self.top_bar.command_input.selectAll()
 
     def closeEvent(self, event) -> None:  # noqa: N802
-        # Stop any running processes cleanly before exiting.
         for page in self._pages.values():
             if hasattr(page, "runner") and page.runner.is_running():
                 page.runner.stop()
@@ -214,7 +279,6 @@ class MainWindow(QMainWindow):
 
 def main(argv: Optional[list] = None) -> int:
     argv = list(sys.argv if argv is None else argv)
-    # Wayland on Kali can be flaky for Qt5 apps; XWayland (xcb) is the safer default.
     if os.environ.get("WAYLAND_DISPLAY") and "QT_QPA_PLATFORM" not in os.environ:
         os.environ["QT_QPA_PLATFORM"] = "xcb"
 
@@ -224,13 +288,13 @@ def main(argv: Optional[list] = None) -> int:
     app.setApplicationName(__app_name__)
     app.setApplicationVersion(__version__)
     app.setOrganizationName("KaliForge")
+    app.setWindowIcon(app_icon())
 
     apply_theme(app)
 
     window = MainWindow()
     window.show()
 
-    # Optional start page: `kali-forge --page nmap`
     if "--page" in argv:
         try:
             target = argv[argv.index("--page") + 1]

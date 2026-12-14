@@ -361,6 +361,71 @@ def _icon_dot(p: QPainter) -> None:
     p.drawEllipse(QPointF(12, 12), 4.6, 4.6)
 
 
+def _icon_academy(p: QPainter) -> None:
+    # graduation cap
+    _poly(p, ((12, 3.6), (21.4, 8.2), (12, 12.8), (2.6, 8.2)))
+    _poly(p, ((6.4, 10.6), (6.4, 15.2), (12, 18.2), (17.6, 15.2), (17.6, 10.6)), close=False)
+    _line(p, 20.4, 8.8, 20.4, 14.4)
+    p.setBrush(p.pen().color())
+    p.drawEllipse(QPointF(20.4, 15.4), 1.1, 1.1)
+
+
+def _icon_bulb(p: QPainter) -> None:
+    path = QPainterPath()
+    path.moveTo(12, 3.2)
+    path.cubicTo(7.6, 3.2, 5.2, 6.4, 5.2, 9.6)
+    path.cubicTo(5.2, 12.4, 7.2, 13.6, 8.4, 15.2)
+    path.cubicTo(9.0, 16.0, 9.2, 17.0, 9.2, 18.0)
+    path.lineTo(14.8, 18.0)
+    path.cubicTo(14.8, 17.0, 15.0, 16.0, 15.6, 15.2)
+    path.cubicTo(16.8, 13.6, 18.8, 12.4, 18.8, 9.6)
+    path.cubicTo(18.8, 6.4, 16.4, 3.2, 12, 3.2)
+    path.closeSubpath()
+    p.drawPath(path)
+    _line(p, 9.8, 20.6, 14.2, 20.6)
+    _line(p, 12, 7.2, 12, 11.0)
+
+
+def _icon_target(p: QPainter) -> None:
+    p.drawEllipse(QPointF(12, 12), 9, 9)
+    p.drawEllipse(QPointF(12, 12), 5.0, 5.0)
+    p.setBrush(p.pen().color())
+    p.drawEllipse(QPointF(12, 12), 1.5, 1.5)
+    p.setBrush(Qt.NoBrush)
+    _line(p, 12, 1.4, 12, 6.0)
+    _line(p, 12, 18.0, 12, 22.6)
+    _line(p, 1.4, 12, 6.0, 12)
+    _line(p, 18.0, 12, 22.6, 12)
+
+
+def _icon_book(p: QPainter) -> None:
+    path = QPainterPath()
+    path.moveTo(3.6, 5.4)
+    path.cubicTo(6.4, 4.4, 9.6, 4.6, 12, 6.2)
+    path.cubicTo(14.4, 4.6, 17.6, 4.4, 20.4, 5.4)
+    path.lineTo(20.4, 18.4)
+    path.cubicTo(17.6, 17.4, 14.4, 17.6, 12, 19.2)
+    path.cubicTo(9.6, 17.6, 6.4, 17.4, 3.6, 18.4)
+    path.closeSubpath()
+    p.drawPath(path)
+    _line(p, 12, 6.2, 12, 19.2)
+
+
+def _icon_rocket(p: QPainter) -> None:
+    path = QPainterPath()
+    path.moveTo(12, 2.8)
+    path.cubicTo(16.4, 5.6, 18.0, 10.2, 17.0, 15.4)
+    path.lineTo(12, 18.4)
+    path.lineTo(7.0, 15.4)
+    path.cubicTo(6.0, 10.2, 7.6, 5.6, 12, 2.8)
+    path.closeSubpath()
+    p.drawPath(path)
+    p.drawEllipse(QPointF(12, 9.4), 2.0, 2.0)
+    _poly(p, ((8.2, 15.0), (5.6, 18.6), (9.4, 17.6)), close=False)
+    _poly(p, ((15.8, 15.0), (18.4, 18.6), (14.6, 17.6)), close=False)
+    _line(p, 12, 18.8, 12, 21.6)
+
+
 DRAWERS: Dict[str, callable] = {
     "dashboard": _icon_dashboard,
     "scan": _icon_scan,
@@ -401,6 +466,11 @@ DRAWERS: Dict[str, callable] = {
     "crosshair": _icon_crosshair_alt,
     "folder": _icon_folder,
     "dot": _icon_dot,
+    "academy": _icon_academy,
+    "bulb": _icon_bulb,
+    "target": _icon_target,
+    "book": _icon_book,
+    "rocket": _icon_rocket,
 }
 
 

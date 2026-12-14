@@ -13,6 +13,10 @@ readiness gauge), a `Ctrl+K` command palette, icon action tiles and page transit
 - **A Tool Launcher** with a searchable catalog of ~40 Kali tools: see what is
   installed, copy the exact `apt install` command for anything missing, and run
   any binary with arguments.
+- **Kali Academy** — a built-in learning centre that explains every tool like a
+  mentor: what it does, when to use it, how it works, step-by-step recipes with
+  explanations, pro tips, pitfalls, legal notes, safe practice targets and
+  guided missions with tickable checklists.
 
 > ⚠️ **Authorized testing only.** Use Kali Forge exclusively against systems you
 > own or have explicit written permission to assess. Unauthorized scanning or
@@ -32,7 +36,28 @@ readiness gauge), a `Ctrl+K` command palette, icon action tiles and page transit
 | **Logging** | Each run is saved to `~/.kali-forge/logs/<timestamp>-<page>.log`; also export manually |
 | **Dependency awareness** | A status badge shows READY / NOT INSTALLED and the exact `sudo apt install` command when a tool is missing |
 | **Safety rails** | Input validation, argv-list execution (no shell interpolation), explicit "authorized use" notices |
+| **Kali Academy** | Mentor-style lessons for all 18 tools (function · when to use · how it works · 3–5 explained recipes · tips · pitfalls · legal notes) plus 4 guided missions with progress checklists and a "Learn" button on every tool page |
 | **Polished UI** | 39 hand-drawn vector icons (no image assets), animated radar hero, donut/gauge/activity charts, icon tiles, toasts, fade transitions, `Ctrl+K` command palette, custom gradient logo + app icon |
+
+### Kali Academy — learn as you go
+
+Open **Kali Academy** from the sidebar (or press `LEARN` on any tool page) and you get:
+
+- **What it does** — a plain-English explanation of the tool's purpose
+- **When to use it** — the scenarios where this is the right tool
+- **How it works** — the underlying mechanism, so you understand *why* the command works
+- **How to use it — step by step** — Beginner → Advanced command recipes, each with a
+  working **Copy** button and an explanation of every flag
+- **Try it live** — a safe, legal demo target you can run immediately
+- **Pro tips / Watch out** — practical advice and common pitfalls
+- **Works well with** — clickable links to complementary tools
+- **Safe practice targets** and legal guidance
+
+**Guided missions** chain tools into real workflows (recon a domain, map a web server,
+audit passwords, crack a training web app) with a numbered walkthrough, "look for"
+hints and a tickable checklist that tracks your progress. The right-hand guide can be
+searched and filtered (All / Beginners / Kali tools / Built-in analyzers / Intermediate /
+Advanced).
 
 ### Built-in analyzers (no external dependencies)
 
@@ -149,15 +174,23 @@ sudo apt install -y wordlists seclists
 
 Keyboard shortcuts: `Ctrl+1…9` jump to the first nine pages, `Ctrl+K` (or `Ctrl+P`)
 focuses the **command palette** — type a page name or keyword (e.g. `hash`, `sqlmap`,
-`ports`, `certs`) and press Enter to jump straight there.
+`ports`, `certs`, `learn`) and press Enter to jump straight there.
+
+Every tool page has a **LEARN** button in its header that opens the matching Kali
+Academy lesson; lessons in turn have an **OPEN TOOL PAGE** button to jump back and
+try the command.
 
 ---
 
 ## Screenshots
 
-| Dashboard | Port scanner (live output) |
+| Dashboard | Kali Academy |
 |---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Port scanner](docs/screenshots/port-scanner.png) |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Kali Academy](docs/screenshots/academy.png) |
+
+| Guided mission | Port scanner (live output) |
+|---|---|
+| ![Academy mission](docs/screenshots/academy-mission.png) | ![Port scanner](docs/screenshots/port-scanner.png) |
 
 | Nmap page | Tool launcher |
 |---|---|
@@ -179,12 +212,14 @@ kaligui/
 ├── core/
 │   ├── runner.py          # AnsiParser, ProcessRunner (QProcess), BuiltinRunner
 │   ├── netutil.py         # built-in analyzers (pure stdlib)
-│   └── catalog.py         # catalog of Kali tools + availability checks
+│   ├── catalog.py         # catalog of Kali tools + availability checks
+│   └── academy.py         # Kali Academy knowledge base (lessons + missions)
 ├── ui/
 │   ├── widgets.py         # Card, Badge, Console, CommandPreview, TopBar, Sidebar, Toast
 │   └── charts.py          # RadarSweep, RadialGauge, DonutChart, ActivityBars, IconTile
 └── pages/
     ├── base.py            # ToolPage / ExternalToolPage shared chrome & runners
+    ├── academy.py         # Kali Academy: searchable lessons, missions, progress
     ├── dashboard.py       # animated hero, stats, donut/gauge charts, activity, catalog
     ├── builtin_pages.py   # 6 built-in analyzer pages
     ├── password_page.py   # hash + strength lab

@@ -42,6 +42,8 @@ class ToolPage(QWidget):
 
     #: emitted when a page wants the window to switch pages (e.g. dashboard)
     navigate = pyqtSignal(str)
+    #: emitted when the user wants the Academy lesson for this page
+    learn_requested = pyqtSignal(str)
 
     #: vector icon shown in the page header (override per page)
     page_icon = "terminal"
@@ -81,6 +83,13 @@ class ToolPage(QWidget):
 
         self.header = PageHeader(title, subtitle, icon_name=self.page_icon, accent=self.page_accent)
         root.addWidget(self.header)
+
+        # "Learn" button — opens the matching Kali Academy lesson.
+        self.learn_button = make_button("LEARN", "smallButton", "academy", Palette.TEXT_DIM, 13)
+        self.learn_button.setFixedHeight(28)
+        self.learn_button.setToolTip("Open the guided guide for this tool in Kali Academy")
+        self.learn_button.clicked.connect(self._request_learn)
+        self.header.layout().insertWidget(1, self.learn_button, 0, Qt.AlignTop)
 
         self.splitter = QSplitter(Qt.Vertical)
         self.splitter.setChildrenCollapsible(False)
@@ -135,6 +144,9 @@ class ToolPage(QWidget):
         card.body.addLayout(row)
         card.body.addWidget(self.console, 1)
         return card
+
+    def _request_learn(self) -> None:
+        self.learn_requested.emit(self.key)
 
     # ------------------------------------------------------------------
     # Form building helpers

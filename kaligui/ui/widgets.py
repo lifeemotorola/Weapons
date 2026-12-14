@@ -607,7 +607,7 @@ class Sidebar(QWidget):
         scroll.setWidget(holder)
         outer.addWidget(scroll, 1)
 
-        footer = QLabel("v2.0 · authorize before you scan")
+        footer = QLabel("v2.1 · authorize before you scan")
         footer.setObjectName("sidebarFooter")
         footer.setAlignment(Qt.AlignCenter)
         footer.setWordWrap(True)

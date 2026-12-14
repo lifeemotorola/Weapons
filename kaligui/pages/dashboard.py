@@ -220,6 +220,7 @@ class DashboardPage(QWidget):
             ("passwords", "Password Lab", "Hash & strength", "passwords", Palette.PURPLE),
             ("nmap", "Nmap", "Classic scanner", "nmap", Palette.RED),
             ("launcher", "Tool Launcher", "~40 Kali tools", "launcher", Palette.GREEN),
+            ("academy", "Kali Academy", "Learn every tool", "academy", Palette.CYAN),
         ]
         for index, (key, title, hint, icon_name, accent) in enumerate(tiles):
             tile = IconTile(icon_name, title, hint, accent)

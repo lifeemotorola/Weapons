@@ -171,6 +171,50 @@ class TestIcons(unittest.TestCase):
         self.assertFalse(app_icon().isNull())
 
 
+class TestAcademyData(unittest.TestCase):
+    def test_lessons_cover_every_lesson_key(self):
+        from kaligui.core import academy
+
+        self.assertGreaterEqual(len(academy.LESSONS), 10)
+        for lesson in academy.LESSONS:
+            self.assertTrue(lesson.function, f"{lesson.key}: missing function text")
+            self.assertGreaterEqual(len(lesson.when_to_use), 2, f"{lesson.key}: when_to_use")
+            self.assertGreaterEqual(len(lesson.recipes), 2, f"{lesson.key}: recipes")
+            for recipe in lesson.recipes:
+                self.assertIn(recipe.level, ("Beginner", "Intermediate", "Advanced"))
+                self.assertTrue(recipe.command.strip())
+                self.assertTrue(recipe.explain.strip())
+
+    def test_mission_steps_have_details(self):
+        from kaligui.core import academy
+
+        self.assertGreaterEqual(len(academy.MISSIONS), 3)
+        for mission in academy.MISSIONS:
+            self.assertGreaterEqual(len(mission.steps), 3)
+            for step in mission.steps:
+                self.assertTrue(step.detail.strip())
+                self.assertTrue(step.look_for.strip())
+
+    def test_search_and_filters(self):
+        from kaligui.core import academy
+
+        self.assertTrue(any(l.key == "nmap" for l in academy.search_lessons("nmap")))
+        self.assertTrue(all(l.difficulty == "Beginner" for l in academy.search_lessons("", "beginners")))
+        self.assertTrue(all(l.binary is None for l in academy.search_lessons("", "builtin")))
+        self.assertTrue(all(l.binary is not None for l in academy.search_lessons("", "tools")))
+        self.assertIsNotNone(academy.lesson_for_page("nmap"))
+        self.assertIsNotNone(academy.get_mission("recon"))
+
+    def test_every_tool_page_has_a_lesson(self):
+        from kaligui.app import NAV_GROUPS
+        from kaligui.core import academy
+
+        tool_keys = [k for _g, e in NAV_GROUPS for k, _l, _i in e if k not in ("dashboard", "academy")]
+        for key in tool_keys:
+            lesson = academy.lesson_for_page(key)
+            self.assertIsNotNone(lesson, f"no Academy lesson for page '{key}'")
+
+
 @unittest.skipUnless(HAVE_QT, "PyQt5 is not available")
 class TestGuiSmoke(unittest.TestCase):
     app = None
@@ -263,6 +307,50 @@ class TestGuiSmoke(unittest.TestCase):
         self.assertGreater(len(page.donut._segments), 0)
         self.assertGreaterEqual(page.gauge._value, 0)
         self.assertTrue(page.hero.radar.isVisibleTo(page) or True)
+
+    def test_academy_opens_every_lesson_and_mission(self):
+        from kaligui.core import academy
+        from kaligui.pages.academy import AcademyPage
+
+        page = AcademyPage()
+        page.show()
+        for lesson in academy.LESSONS:
+            page.show_lesson(lesson.key)
+            self._pump(15)
+            self.assertEqual(page._current_key, lesson.key)
+        for mission in academy.MISSIONS:
+            page.show_mission(mission.key)
+            self._pump(15)
+            self.assertEqual(page._current_key, f"mission:{mission.key}")
+
+    def test_academy_search_filters_library(self):
+        from kaligui.pages.academy import AcademyPage
+
+        page = AcademyPage()
+        page.show()
+        self._pump(60)
+        page.search_input.setText("sqlmap")
+        self._pump(60)
+        self.assertIn("sqlmap", page._rows)
+        self.assertNotIn("nmap", page._rows)
+        page.search_input.setText("")
+        page.filter_combo.setCurrentIndex(1)  # beginners
+        self._pump(60)
+        self.assertNotIn("sqlmap", page._rows)  # sqlmap is Advanced
+
+    def test_tool_page_learn_button_opens_matching_lesson(self):
+        from kaligui.app import MainWindow
+
+        win = MainWindow()
+        win.show()
+        self._pump(80)
+        win.navigate("hydra", animate=False)
+        page = win._ensure_page("hydra")
+        page.learn_button.click()
+        self._pump(200)
+        self.assertEqual(win.stack.currentWidget().key, "academy")
+        self.assertEqual(win._ensure_page("academy")._current_key, "hydra")
+        win.close()
 
     def test_builtin_scan_runs_through_ui(self):
         from kaligui.pages.builtin_pages import BuiltinScanPage

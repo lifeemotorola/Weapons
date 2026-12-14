@@ -15,6 +15,7 @@ from PyQt5.QtWidgets import (
 from . import __app_name__, __version__
 from .core import catalog
 from .icons import app_icon
+from .pages.academy import AcademyPage
 from .pages.builtin_pages import (
     BuiltinScanPage, DnsPage, HeadersPage, SubdomainsPage, TlsPage,
 )
@@ -31,6 +32,7 @@ from .ui.widgets import Sidebar, Toast, TopBar
 NAV_GROUPS = [
     ("Overview", [
         ("dashboard", "Dashboard", "dashboard"),
+        ("academy", "Kali Academy", "academy"),
     ]),
     ("Built-in analyzers", [
         ("scan", "Port Scanner", "scan"),
@@ -72,6 +74,7 @@ TOOL_PAGE_MAP = {
 #: Page metadata for the command palette: key -> (title, icon, search tokens)
 PAGE_META = {
     "dashboard": ("Dashboard", "dashboard", "home overview start"),
+    "academy": ("Kali Academy", "academy", "learn guide tutorial howto explain mentor lessons missions"),
     "scan": ("Port Scanner", "scan", "ports tcp scan nmap banner"),
     "dns": ("DNS Lookup", "dns", "resolve domain records mx txt"),
     "tls": ("TLS Certificate", "tls", "ssl cert https fingerprint"),
@@ -140,6 +143,7 @@ class MainWindow(QMainWindow):
 
         self._factories = {
             "dashboard": lambda: DashboardPage(page_map=TOOL_PAGE_MAP),
+            "academy": lambda: AcademyPage(),
             "scan": lambda: BuiltinScanPage(),
             "dns": lambda: DnsPage(),
             "tls": lambda: TlsPage(),
@@ -162,6 +166,9 @@ class MainWindow(QMainWindow):
         if hasattr(dashboard, "navigate"):
             dashboard.navigate.connect(self.navigate)
 
+        # Lesson -> tool page navigation from the Academy.
+        self._academy_wired = False
+
         self._refresh_top_bar()
 
     def _ensure_page(self, key: str) -> QWidget:
@@ -172,9 +179,26 @@ class MainWindow(QMainWindow):
             page = factory()
             self._pages[key] = page
             self.stack.addWidget(page)
+            if hasattr(page, "navigate"):
+                page.navigate.connect(self.navigate)
+            if hasattr(page, "learn_requested"):
+                page.learn_requested.connect(self._on_learn_requested)
         return self._pages[key]
 
+    def _on_learn_requested(self, page_key: str) -> None:
+        from .core import academy as academy_data
+
+        lesson = academy_data.lesson_for_page(page_key)
+        self.open_lesson(lesson.key if lesson else page_key)
+
     # ------------------------------------------------------------------
+
+    def open_lesson(self, lesson_key: str) -> None:
+        """Navigate to the Academy and open a specific lesson."""
+        academy_page = self._ensure_page("academy")
+        self.navigate("academy")
+        if hasattr(academy_page, "show_lesson"):
+            academy_page.show_lesson(lesson_key)
 
     def navigate(self, key: str, animate: bool = True) -> None:
         if key not in self._factories:
